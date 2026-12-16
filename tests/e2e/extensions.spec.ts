@@ -61,6 +61,7 @@ test('semleges szokás: nincs cél, nem számít a „kész” arányba', async 
 test('szinkron beállítása: hibás adatokra érthető hibaüzenet, semmi nem indul', async ({ page }) => {
   await finishOnboarding(page);
   await page.goto('/#/beallitasok/szinkron');
+  await page.getByRole('radio', { name: 'GitHub-tároló' }).click();
   await page.getByLabel('Tároló').fill('rossz formátum');
   await page.getByRole('button', { name: 'Mentés és szinkron' }).click();
   await expect(page.getByText(/felhasználó\/tároló/).last()).toBeVisible();
@@ -69,11 +70,10 @@ test('szinkron beállítása: hibás adatokra érthető hibaüzenet, semmi nem i
   await expect(page.getByText('Add meg a GitHub-tokent.')).toBeVisible();
 });
 
-test('szinkron: Google-fiók választható; beállítatlan Firebase esetén érthető üzenet', async ({ page }) => {
+test('szinkron: alapból Google-fiók, bejelentkező gombbal', async ({ page }) => {
   await finishOnboarding(page);
   await page.goto('/#/beallitasok/szinkron');
-  await page.getByRole('radio', { name: 'Google-fiók' }).click();
-  await expect(page.getByText(/még nincs bekapcsolva/)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Bejelentkezés Google-lel' })).toBeDisabled();
+  await expect(page.getByRole('radio', { name: 'Google-fiók' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('button', { name: 'Bejelentkezés Google-lel' })).toBeEnabled();
   await expect(page.getByLabel('Tároló')).toHaveCount(0);
 });
