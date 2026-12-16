@@ -3,7 +3,7 @@
 import type { Habit, HabitEntry, HealthDaily, JournalEntry, JournalMetric, Tag, Todo } from '../db/types';
 import { addDays, parseHHmm, weekdayIndex } from '../lib/day';
 import { autoValues, bedMinutes, median, sleepRecords, type SleepRecord } from '../features/habits/auto';
-import { habitStartDate, isScheduledDay } from '../features/habits/logic';
+import { habitStartDate, isScheduledDay, LATE_FROM } from '../features/habits/logic';
 import { completedPerDay } from '../features/todos/logic';
 
 export interface RawData {
@@ -16,6 +16,10 @@ export interface RawData {
   todos: Todo[];
   dayBoundary: string;
   today: string;
+  /** Szabadnapok: ezek a napok kimaradnak az elemzésből. */
+  dayOffs?: Record<string, string>;
+  /** A saját napi pontszámot alkotó naplóskálák. */
+  dayScoreMetrics?: string[];
 }
 
 export type VarKind = 'binary' | 'numeric';
@@ -126,6 +130,7 @@ export function buildDailyTable(raw: RawData, from?: string): DailyTable {
       const v = vals.get(d);
       if (v !== undefined && v > 0) return isBinary ? 1 : Math.round(v * scale * 100) / 100;
       if (d < start) return null;
+      if (h.measure) return null; // mérésnél a kimaradt nap nem 0
       // Hiányzó bejegyzés: 0, ha aznap esedékes volt és volt bármilyen adatbevitel; különben hiányzik.
       if (v === 0 || (isScheduledDay(h, d) && active.has(d))) return 0;
       return null;
@@ -143,6 +148,19 @@ export function buildDailyTable(raw: RawData, from?: string): DailyTable {
         habitId: h.id,
       },
       series,
+    );
+  }
+
+  // ---- Bejelölés időpontja: este (18 után) vagy korábban ----
+  for (const h of raw.habits) {
+    if (h.deletedAt || h.auto) continue;
+    const timed = new Map<string, string>();
+    for (const e of raw.habitEntries) if (!e.deletedAt && e.habitId === h.id && e.value > 0 && e.time) timed.set(e.date, e.time);
+    if (timed.size < 5) continue;
+    const late = (t: string) => t >= LATE_FROM || t < '04:00';
+    add(
+      { id: `habitLate:${h.id}`, label: `${h.name} este (18 után)`, kind: 'binary', group: 'habit', antecedent: true, outcome: false, avoid: h.polarity === 'avoid', habitId: h.id },
+      dates.map((d) => (timed.has(d) ? (late(timed.get(d)!) ? 1 : 0) : null)),
     );
   }
 
@@ -165,6 +183,23 @@ export function buildDailyTable(raw: RawData, from?: string): DailyTable {
       return eveningFilled(e) ? (e!.tagIds.includes(t.id) ? 1 : 0) : null;
     });
     if (series.some((v) => v === 1)) add({ id: `tag:${t.id}`, label: t.name, kind: 'binary', group: 'tag', antecedent: true, outcome: false }, series);
+  }
+
+  // Napközbeni energia: a gyors mérések napi átlaga.
+  add(
+    { id: 'computed:energyAvg', label: 'Napközbeni energia', kind: 'numeric', group: 'journal', antecedent: false, outcome: true, unit: 'pont' },
+    dates.map((d) => {
+      const c = byDateKind.get(`${d}|evening`)?.energyChecks ?? [];
+      return c.length ? Math.round((c.reduce((s, x) => s + x.value, 0) / c.length) * 100) / 100 : null;
+    }),
+  );
+  // Saját napi pontszám: a kiválasztott skálák 0–100-ra normált átlaga (fordított skála megfordítva).
+  const scoreMetrics = raw.journalMetrics.filter((m) => !m.deletedAt && raw.dayScoreMetrics?.includes(m.id));
+  if (scoreMetrics.length) {
+    add(
+      { id: 'computed:dayScore', label: 'Napi pontszám', kind: 'numeric', group: 'journal', antecedent: false, outcome: true, unit: 'pont' },
+      dates.map((d) => dayScoreOf(scoreMetrics, (m) => byDateKind.get(`${d}|${m.kind}`)?.ratings[m.id])),
+    );
   }
 
   // ---- Egészségadatok ----
@@ -208,5 +243,26 @@ export function buildDailyTable(raw: RawData, from?: string): DailyTable {
   variables.push({ id: 'computed:weekday', label: 'A hét napja', kind: 'numeric', group: 'computed', antecedent: false, outcome: false });
   add({ id: 'computed:weekend', label: 'Hétvége', kind: 'binary', group: 'computed', antecedent: true, outcome: false }, dates.map((d) => (weekdayIndex(d) >= 5 ? 1 : 0)));
 
+  // Szabadnapok: minden érték hiányzik (a hét napja kivételével), így nem torzítják az eredményt.
+  if (raw.dayOffs && Object.keys(raw.dayOffs).length) {
+    dates.forEach((d, i) => {
+      if (!raw.dayOffs![d]) return;
+      for (const v of variables) if (v.id !== 'computed:weekday' && v.id !== 'computed:weekend') values[v.id][i] = null;
+    });
+  }
+
   return { dates, variables, values };
+}
+
+/** Napi pontszám 0–100: a megadott skálák normált átlaga; legalább a skálák fele kell. */
+export function dayScoreOf(metrics: JournalMetric[], get: (m: JournalMetric) => number | undefined): number | null {
+  const parts: number[] = [];
+  for (const m of metrics) {
+    const v = get(m);
+    if (v === undefined || m.max === m.min) continue;
+    const n = (v - m.min) / (m.max - m.min);
+    parts.push(m.invert ? 1 - n : n);
+  }
+  if (!parts.length || parts.length < metrics.length / 2) return null;
+  return Math.round((parts.reduce((s, x) => s + x, 0) / parts.length) * 100);
 }

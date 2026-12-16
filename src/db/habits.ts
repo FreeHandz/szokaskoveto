@@ -2,7 +2,8 @@
 // egy visszavonó függvényt ad vissza (5 másodperces „Visszavonás” üzenethez).
 import { round } from '../features/habits/logic';
 import { getDb } from './db';
-import { baseFields, nowIso } from './repo';
+import { DEFAULT_DAY_BOUNDARY, formatHHmm, logicalDate } from '../lib/day';
+import { baseFields, getSetting, nowIso } from './repo';
 import type { Habit, HabitEntry, Timer } from './types';
 
 export type Undo = () => Promise<void>;
@@ -83,12 +84,29 @@ function restoreEntry(prev: HabitEntry | null, createdId: string): Undo {
   };
 }
 
+/** A bejelölés ideje: csak a mai napra, a pillanatnyi idő (a pótlásnál nem tudjuk, mikor történt). */
+async function checkTime(date: string, now = new Date()): Promise<string | null> {
+  const boundary = await getSetting('dayBoundary', DEFAULT_DAY_BOUNDARY);
+  return logicalDate(now, boundary) === date ? formatHHmm(now.getHours() * 60 + now.getMinutes()) : null;
+}
+
 async function upsertEntry(habitId: string, date: string, change: (cur: HabitEntry | null) => Partial<HabitEntry>): Promise<Undo> {
   const db = getDb();
+  const time = await checkTime(date);
   return db.transaction('rw', db.habitEntries, async () => {
     const existing = (await findEntry(habitId, date)) ?? null;
     const live = existing && !existing.deletedAt ? existing : null;
-    const patch = change(live);
+    const patch = { ...change(live) };
+    // Időpont: az első pozitív értéknél rögzül; nullára állításkor törlődik. A kihagyás oka csak 0-nál marad meg.
+    if (patch.value !== undefined) {
+      if (patch.value > 0) {
+        if (!live?.time && patch.time === undefined) patch.time = time;
+        if (patch.skipReason === undefined) patch.skipReason = null;
+      } else {
+        if (patch.time === undefined) patch.time = null;
+        if (patch.triggers === undefined) patch.triggers = [];
+      }
+    }
     if (existing) {
       const next: HabitEntry = {
         ...existing,
@@ -114,8 +132,8 @@ export function adjustEntry(habitId: string, date: string, delta: number): Promi
   return upsertEntry(habitId, date, (cur) => ({ value: Math.max(0, round((cur?.value ?? 0) + delta)) }));
 }
 
-export function setEntry(habitId: string, date: string, value: number, note: string | null): Promise<Undo> {
-  return upsertEntry(habitId, date, () => ({ value: Math.max(0, round(value)), note: note?.trim() ? note.trim() : null }));
+export function setEntry(habitId: string, date: string, value: number, note: string | null, extra: Partial<Pick<HabitEntry, 'time' | 'triggers' | 'skipReason'>> = {}): Promise<Undo> {
+  return upsertEntry(habitId, date, () => ({ ...extra, value: Math.max(0, round(value)), note: note?.trim() ? note.trim() : null }));
 }
 
 // ---- Stopperek ----
@@ -137,11 +155,16 @@ export async function startTimer(habitId: string, date: string, now = new Date()
 /** Leállítás: az eltelt idő hozzáadódik a stopper napjának értékéhez, a stopper törlődik. */
 export async function stopTimer(timerId: string, now = new Date()): Promise<{ undo: Undo; seconds: number }> {
   const db = getDb();
-  return db.transaction('rw', db.timers, db.habitEntries, async () => {
+  return db.transaction('rw', db.timers, db.habitEntries, db.settings, async () => {
     const timer = await db.timers.get(timerId);
     if (!timer) return { undo: async () => undefined, seconds: 0 };
     const seconds = Math.max(0, Math.round((now.getTime() - Date.parse(timer.startedAt)) / 1000));
-    const undoEntry = await adjustEntry(timer.habitId, timer.date, seconds);
+    // Az időpont a stopper indítása (akkor kezdődött a tevékenység).
+    const startTime = await checkTime(timer.date, new Date(timer.startedAt));
+    const undoEntry = await upsertEntry(timer.habitId, timer.date, (cur) => ({
+      value: Math.max(0, round((cur?.value ?? 0) + seconds)),
+      time: cur?.time ?? startTime,
+    }));
     await db.timers.delete(timer.id);
     const undo: Undo = async () => {
       await undoEntry();
@@ -208,3 +231,21 @@ export async function setSleepTarget(minutes: number): Promise<void> {
     if (h.auto === 'sleepAtLeast' && !h.deletedAt) await db.habits.update(h.id, { target: minutes, name: sleepHabitName(minutes), updatedAt: nowIso() });
   }
 }
+
+// ---- Időpont, kihagyás oka, kiváltó okok ----
+
+export function setEntryTime(habitId: string, date: string, time: string | null): Promise<Undo> {
+  return upsertEntry(habitId, date, () => ({ time }));
+}
+
+/** Kihagyás oka egy koppintással: az érték 0 lesz, az ok rögzül (újbóli koppintásra törlődik). */
+export function setSkipReason(habitId: string, date: string, reason: string | null): Promise<Undo> {
+  return upsertEntry(habitId, date, () => ({ value: 0, skipReason: reason }));
+}
+
+export function setTriggers(habitId: string, date: string, triggers: string[]): Promise<Undo> {
+  return upsertEntry(habitId, date, () => ({ triggers }));
+}
+
+export const DEFAULT_SKIP_REASONS = ['Fáradt voltam', 'Nem volt időm', 'Elfelejtettem', 'Beteg voltam', 'Nem volt kedvem'];
+export const DEFAULT_TRIGGERS = ['Stressz', 'Társaság', 'Unalom', 'Kávé', 'Fáradtság', 'Rossz hangulat'];

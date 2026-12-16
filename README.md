@@ -54,6 +54,13 @@ A mappába mentés kézi ellenőrzése: [docs/KEZI-TESZTEK.md](docs/KEZI-TESZTEK
 - `src/features/` – modulonként a felület: `habits/` (logika a `logic.ts`-ben, automatikus szokások az `auto.ts`-ben, UI nélkül tesztelve), `journal/`, `health/`, `todos/` (csoportosítás és napi elvégzett szám a `logic.ts`-ben), `today/`, `settings/`, `onboarding/`.
 - `tests/unit/`, `tests/e2e/` – tesztek.
 
+## Bővítések a 6 mérföldkő után
+
+- **Szokások:** a bejelölés időpontja (stoppernél az indításé), kihagyás oka egy koppintással, kiváltó okok a kerülendőknél, minimum és ideális cél, „Miért csinálom?” mondat gyengébb napokon, szokásláncolás, mérföldkövek (napok és órák), mérés típusú mennyiség (pl. testsúly), testsúly- és fehérjesablon.
+- **Nap:** szabadnap / beteg nap / utazás / szabadság (a sorozat nem szakad meg, a nap kimarad az elemzésből), napközbeni gyors energiamérés 1–5.
+- **Elemzés:** „X este (18 után)” változó, napközbeni energia, saját napi pontszám, energiagörbe, kulcsszavak a szabad szövegből, havi és éves visszatekintés.
+- **Teendők:** ismétlődő (hetente, havonta), legfeljebb 3 fő feladat kiemelve, energiaigény (alacsony energiánál a könnyűek előre).
+
 ## Élő változat
 
 https://freehandz.github.io/szokaskoveto/ – minden `main`-re pusholt változat a GitHub Actions workflow-val (`.github/workflows/deploy.yml`: típusellenőrzés, egységtesztek, build) kerül ki. Az adatok ott is csak a böngésződben és a választott mentési mappában vannak.

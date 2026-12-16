@@ -5,11 +5,12 @@ interface ToastItem {
   message: string;
   undo?: () => void | Promise<void>;
   tone?: 'info' | 'error';
+  action?: { label: string; run: () => void | Promise<void> };
 }
 
 interface ToastApi {
   /** Rövid üzenet; ha van undo, 5 másodpercig „Visszavonás” gombbal. */
-  show: (message: string, options?: { undo?: ToastItem['undo']; tone?: ToastItem['tone']; durationMs?: number }) => void;
+  show: (message: string, options?: { undo?: ToastItem['undo']; tone?: ToastItem['tone']; durationMs?: number; action?: ToastItem['action'] }) => void;
 }
 
 const Ctx = createContext<ToastApi | null>(null);
@@ -24,8 +25,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     (message, options = {}) => {
       const id = nextId.current++;
       // Mindig csak a legutóbbi üzenet látszik, hogy ne takarja el a listát.
-      setItems([{ id, message, undo: options.undo, tone: options.tone }]);
-      setTimeout(() => dismiss(id), options.durationMs ?? (options.undo ? 5000 : 3500));
+      setItems([{ id, message, undo: options.undo, tone: options.tone, action: options.action }]);
+      setTimeout(() => dismiss(id), options.durationMs ?? (options.undo || options.action ? 6000 : 3500));
     },
     [dismiss],
   );
@@ -37,6 +38,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {items.map((t) => (
           <div key={t.id} className={`toast ${t.tone === 'error' ? 'toast-error' : ''}`}>
             <span>{t.message}</span>
+            {t.action && (
+              <button
+                className="toast-undo"
+                onClick={async () => {
+                  dismiss(t.id);
+                  await t.action?.run();
+                }}
+              >
+                {t.action.label}
+              </button>
+            )}
             {t.undo && (
               <button
                 className="toast-undo"

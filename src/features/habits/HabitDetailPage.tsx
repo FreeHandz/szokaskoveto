@@ -2,7 +2,10 @@ import { Link, useParams } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useDate } from '../../app/DateContext';
 import { PageHeader } from '../../app/PageHeader';
+import { offSet, type DayOffs } from '../../db/dayOff';
 import { formatDayLong } from '../../lib/format';
+import { useSetting } from '../../ui/hooks';
+import { HabitPatterns } from './HabitPatterns';
 import { Heatmap } from './Heatmap';
 import {
   completionRate,
@@ -10,6 +13,7 @@ import {
   describeSchedule,
   formatAmount,
   habitStartDate,
+  milestones,
   TIME_OF_DAY_LABELS,
   weeklyAverages,
 } from './logic';
@@ -19,12 +23,15 @@ export function HabitDetailPage() {
   const { id } = useParams();
   const { today } = useDate();
   const data = useHabitHistory(id);
+  const offs = useSetting<DayOffs>('dayOffs', {});
   if (data === undefined) return null;
   if (data === null) return <p className="card empty">A szokás nem található.</p>;
-  const { habit, values, notes } = data;
+  const { habit, values, notes, entries } = data;
+  const off = offSet(offs);
+  const ms = milestones(habit, values);
   const start = habitStartDate(habit, values);
-  const streaks = computeStreaks(habit, values, today, start);
-  const rates = [7, 30, 90].map((n) => ({ n, r: completionRate(habit, values, today, start, n) }));
+  const streaks = computeStreaks(habit, values, today, start, off);
+  const rates = [7, 30, 90].map((n) => ({ n, r: completionRate(habit, values, today, start, n, off) }));
   const unitWord = streaks.unit === 'week' ? 'hét' : 'nap';
   const isAmount = habit.type !== 'binary';
   const chartUnit = habit.type === 'duration' ? 'perc' : (habit.unit ?? '');
@@ -62,6 +69,32 @@ export function HabitDetailPage() {
           </span>
         </div>
       </section>
+
+      {habit.why && <p className="why-quote">„{habit.why}”</p>}
+
+      {habit.polarity === 'build' && (
+        <section className="card">
+          <h2>Mennyit raktál bele</h2>
+          <p className="milestone-total">
+            <strong>{ms.days}</strong> nap{ms.hours !== null && (
+              <>
+                {' · '}
+                <strong>{formatAmount(Math.round(ms.hours * 10) / 10)}</strong> óra
+              </>
+            )}
+          </p>
+          {ms.reached.length > 0 && (
+            <ul className="milestones" aria-label="Elért mérföldkövek">
+              {ms.reached.map((m) => (
+                <li key={m}>{m}</li>
+              ))}
+            </ul>
+          )}
+          {ms.next && <p className="muted small">Következő: {ms.next}</p>}
+        </section>
+      )}
+
+      <HabitPatterns habit={habit} entries={entries} />
 
       <section className="card">
         <h2>Az elmúlt 12 hónap</h2>

@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { getDb } from '../../db/db';
 import type { Habit, HabitEntry, Timer } from '../../db/types';
-import { startOfWeek } from '../../lib/day';
+import { addDays, startOfWeek } from '../../lib/day';
 import { autoValues, sleepRecords, type SleepRecord } from './auto';
 import type { ValueMap } from './logic';
 
@@ -37,7 +37,9 @@ export function useHabitDay(date: string): HabitDayData | undefined {
   return useLiveQuery(async () => {
     const db = getDb();
     const habits = await activeHabits();
-    const rows = await db.habitEntries.where('date').between(startOfWeek(date), date, true, true).toArray();
+    // A hét eleje, de legalább az előző nap is (a „gyengébb nap” felismeréséhez hétfőn is).
+    const from = [startOfWeek(date), addDays(date, -1)].sort()[0];
+    const rows = await db.habitEntries.where('date').between(from, date, true, true).toArray();
     const weekValues = new Map<string, ValueMap>();
     const entries = new Map<string, HabitEntry>();
     for (const e of rows) {
@@ -62,7 +64,7 @@ export function useHabitDay(date: string): HabitDayData | undefined {
     for (const h of habits.filter((x) => x.auto)) {
       const all = autoValues(h, records);
       const week: ValueMap = new Map();
-      for (const [d, v] of all) if (d >= startOfWeek(date) && d <= date) week.set(d, v);
+      for (const [d, v] of all) if (d >= from && d <= date) week.set(d, v);
       weekValues.set(h.id, week);
       entries.delete(h.id);
     }
@@ -107,12 +109,12 @@ export function useHabitHistory(habitId: string | undefined) {
     const rows = await db.habitEntries.where('habitId').equals(habitId).toArray();
     let values: ValueMap = new Map();
     const notes = new Map<string, string>();
-    for (const e of rows) {
-      if (e.deletedAt) continue;
+    const live = rows.filter((e) => !e.deletedAt);
+    for (const e of live) {
       values.set(e.date, e.value);
       if (e.note) notes.set(e.date, e.note);
     }
     if (habit.auto) values = autoValues(habit, await loadSleepRecords());
-    return { habit, values, notes };
+    return { habit, values, notes, entries: live };
   }, [habitId]);
 }

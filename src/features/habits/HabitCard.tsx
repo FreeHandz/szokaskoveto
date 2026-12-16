@@ -12,6 +12,7 @@ import {
   formatStopwatch,
   formatValue,
   goalReached,
+  isIdealReached,
   minutesOf,
   progressRatio,
   type WeekStats,
@@ -28,10 +29,16 @@ interface Props {
   lastOccurrence: string | undefined;
   startDate: string;
   now: number;
-  onEdit: (focus: 'value' | 'note') => void;
+  onEdit: (focus: EditFocus) => void;
+  /** Gyengébb nap: a „Miért csinálom?” mondat megjelenik. */
+  showWhy?: boolean;
+  /** Hívódik, amikor a szokás most teljesült (láncolás, mérföldkő). */
+  onCompleted?: (habit: Habit) => void;
 }
 
-export function HabitCard({ habit, date, isToday, entry, week, timer, lastOccurrence, startDate, now, onEdit }: Props) {
+export type EditFocus = 'value' | 'note' | 'triggers';
+
+export function HabitCard({ habit, date, isToday, entry, week, timer, lastOccurrence, startDate, now, onEdit, showWhy, onCompleted }: Props) {
   const toast = useToast();
   const value = entry?.value ?? 0;
   const running = timer ? Math.max(0, (now - Date.parse(timer.startedAt)) / 1000) : 0;
@@ -41,13 +48,16 @@ export function HabitCard({ habit, date, isToday, entry, week, timer, lastOccurr
   const avoid = habit.polarity === 'avoid';
   const happened = avoid && didIt(value);
 
-  const act = async (fn: () => Promise<Undo>, message: string) => {
+  const act = async (fn: () => Promise<Undo>, message: string, nextValue?: number) => {
     const undo = await fn();
     toast.show(message, { undo });
+    if (nextValue !== undefined && !avoid && !goalReached(habit, value, week) && goalReached(habit, nextValue, { ...week, sum: week.sum + nextValue - value })) {
+      onCompleted?.(habit);
+    }
   };
 
-  const toggle = () =>
-    act(
+  const toggle = async () => {
+    await act(
       () => setEntryValue(habit.id, date, value >= 1 ? 0 : 1),
       avoid
         ? value >= 1
@@ -56,13 +66,18 @@ export function HabitCard({ habit, date, isToday, entry, week, timer, lastOccurr
         : value >= 1
           ? `${habit.name}: visszavonva`
           : `${habit.name}: kész`,
+      value >= 1 ? 0 : 1,
     );
+    // Kerülendőnél rákérdezünk, mi előzte meg.
+    if (avoid && value < 1) onEdit('triggers');
+  };
 
   const step = habit.step && habit.step > 0 ? habit.step : 1;
   const adjust = (dir: 1 | -1) =>
-    act(() => adjustEntry(habit.id, date, dir * step), `${habit.name}: ${formatValue(habit, Math.max(0, value + dir * step))}`);
+    act(() => adjustEntry(habit.id, date, dir * step), `${habit.name}: ${formatValue(habit, Math.max(0, value + dir * step))}`, Math.max(0, value + dir * step));
 
   const ratio = progressRatio(habit, shownValue, week.sum + (shownValue - value));
+  const minRatio = habit.minTarget && habit.target && habit.targetPeriod === 'day' ? habit.minTarget / habit.target : null;
 
   let subtitle: string;
   if (avoid) {
@@ -80,8 +95,16 @@ export function HabitCard({ habit, date, isToday, entry, week, timer, lastOccurr
           : 'Koppints, ha kész';
   } else {
     subtitle = formatProgress(habit, shownValue, week.sum + (shownValue - value));
+    if (habit.minTarget && habit.polarity === 'build') {
+      const min = habit.type === 'duration' ? `${minutesOf(habit.minTarget)} perc` : formatAmount(habit.minTarget);
+      subtitle += isIdealReached(habit, shownValue) ? ' · ideális ✓' : reached ? ' · minimum megvan' : ` · min. ${min}`;
+    }
     if (habit.schedule.kind === 'timesPerWeek') subtitle += ` · ${week.count} / ${habit.schedule.timesPerWeek} a héten`;
   }
+
+  if (!avoid && !reached && entry?.skipReason) subtitle = `Kihagyva: ${entry.skipReason.toLowerCase()}`;
+  if (happened && entry?.triggers?.length) subtitle += ` · ${entry.triggers.join(', ').toLowerCase()}`;
+  if (entry?.time && (value > 0 || happened)) subtitle += ` · ${entry.time}`;
 
   const cls = ['habit-card', reached && !avoid ? 'is-done' : '', happened ? 'is-happened' : '', timer ? 'is-running' : ''].join(' ');
   const style = { '--habit-color': habit.color } as React.CSSProperties;
@@ -97,6 +120,7 @@ export function HabitCard({ habit, date, isToday, entry, week, timer, lastOccurr
           {subtitle}
           {entry?.note && <span className="habit-note"> · „{entry.note}”</span>}
         </span>
+        {showWhy && habit.why && !reached && <span className="habit-why">{habit.why}</span>}
       </span>
     </span>
   );
@@ -168,7 +192,7 @@ export function HabitCard({ habit, date, isToday, entry, week, timer, lastOccurr
         </div>
       </div>
       {ratio !== null && (
-        <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(ratio * 100)} aria-label={`${habit.name} haladás`}>
+        <div className="progress" style={minRatio ? ({ '--min': `${minRatio * 100}%` } as React.CSSProperties) : undefined} data-min={minRatio ? '' : undefined} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(ratio * 100)} aria-label={`${habit.name} haladás`}>
           <div className="progress-fill" style={{ width: `${ratio * 100}%` }} />
         </div>
       )}
@@ -177,7 +201,7 @@ export function HabitCard({ habit, date, isToday, entry, week, timer, lastOccurr
   );
 }
 
-function MoreButton({ habit, onEdit }: { habit: Habit; onEdit: (f: 'value' | 'note') => void }) {
+function MoreButton({ habit, onEdit }: { habit: Habit; onEdit: (f: EditFocus) => void }) {
   return (
     <button className="more-btn" onClick={() => onEdit('note')} aria-label={`${habit.name}: megjegyzés, pontos érték, részletek`} title="Megjegyzés, részletek">
       ⋯

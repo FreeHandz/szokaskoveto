@@ -1,12 +1,13 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { useDate } from '../../app/DateContext';
+import { getDb } from '../../db/db';
 import { deleteTodo, setTodoDone, updateTodo } from '../../db/todos';
 import type { Todo } from '../../db/types';
 import { addDays } from '../../lib/day';
 import { formatDayLong } from '../../lib/format';
 import { Modal } from '../../ui/Modal';
 import { useToast } from '../../ui/Toast';
-import { dueState, pinnedByDue } from './logic';
+import { dueState, MAX_FOCUS, nextDue, pinnedByDue } from './logic';
 
 export function formatDue(dueDate: string, today: string): string {
   if (dueDate === today) return 'ma';
@@ -18,10 +19,12 @@ export function formatDue(dueDate: string, today: string): string {
 /** Kipipálás visszavonással, közös a Teendők oldalon és a Ma kártyán. */
 export function useToggleTodo() {
   const toast = useToast();
+  const { today } = useDate();
   return async (todo: Todo) => {
     const done = todo.status !== 'done';
-    const undo = await setTodoDone(todo.id, done);
-    toast.show(done ? `Kész: ${todo.title}` : `Újra nyitva: ${todo.title}`, { undo });
+    const undo = await setTodoDone(todo.id, done, today);
+    const next = done && todo.repeat ? ` · következő: ${formatDue(nextDue(todo.dueDate, today, todo.repeat), today)}` : '';
+    toast.show(done ? `Kész: ${todo.title}${next}` : `Újra nyitva: ${todo.title}`, { undo });
   };
 }
 
@@ -51,6 +54,18 @@ export function TodoItem({ todo, compact = false, onDragStart, dragging = false 
   const swipeStart = useRef<{ x: number; y: number; active: boolean } | null>(null);
   const done = todo.status === 'done';
   const due = todo.dueDate ? dueState(todo.dueDate, today) : null;
+  const toast = useToast();
+  // Legfeljebb 3 fő feladat, hogy tényleg kiemelés maradjon.
+  const toggleFocus = async (t: Todo) => {
+    if (t.priority !== 'high') {
+      const n = (await getDb().todos.where('status').equals('open').toArray()).filter((x) => !x.deletedAt && x.priority === 'high' && x.id !== t.id).length;
+      if (n >= MAX_FOCUS) {
+        toast.show(`Legfeljebb ${MAX_FOCUS} fő feladat lehet. Előbb vedd le a csillagot egy másikról.`);
+        return;
+      }
+    }
+    await updateTodo(t.id, { priority: t.priority === 'high' ? 'normal' : 'high' });
+  };
 
   // Balra húzás érintőképernyőn: 90 px után kukába.
   const onPointerDown = (e: ReactPointerEvent<HTMLLIElement>) => {
@@ -102,6 +117,12 @@ export function TodoItem({ todo, compact = false, onDragStart, dragging = false 
             {todo.title}
           </button>
         )}
+        {todo.energy && !done && <span className={`todo-tag energy-${todo.energy}`}>{todo.energy === 'easy' ? 'könnyű' : 'nehéz'}</span>}
+        {todo.repeat && !done && (
+          <span className="todo-tag" title={todo.repeat === 'weekly' ? 'Hetente ismétlődik' : 'Havonta ismétlődik'}>
+            ↻ {todo.repeat === 'weekly' ? 'hetente' : 'havonta'}
+          </span>
+        )}
         {todo.dueDate && (
           <span className={`todo-due due-${due}`} title={formatDayLong(todo.dueDate)}>
             {formatDue(todo.dueDate, today)}
@@ -112,8 +133,8 @@ export function TodoItem({ todo, compact = false, onDragStart, dragging = false 
             <button
               className={`star ${todo.priority === 'high' ? 'on' : ''}`}
               aria-pressed={todo.priority === 'high'}
-              aria-label={`${todo.title}: kiemelt`}
-              onClick={() => updateTodo(todo.id, { priority: todo.priority === 'high' ? 'normal' : 'high' })}
+              aria-label={`${todo.title}: fő feladat`}
+              onClick={() => toggleFocus(todo)}
             >
               {todo.priority === 'high' ? '★' : '☆'}
             </button>
@@ -186,6 +207,39 @@ function TodoMenu({ todo, today, onClose, onDelete }: { todo: Todo; today: strin
           </button>
         )}
       </div>
+      <div className="field">
+        <span>Ismétlődés</span>
+        <div className="segmented" role="radiogroup" aria-label="Ismétlődés">
+          {(
+            [
+              [null, 'nincs'],
+              ['weekly', 'hetente'],
+              ['monthly', 'havonta'],
+            ] as const
+          ).map(([v, l]) => (
+            <button key={l} role="radio" aria-checked={(todo.repeat ?? null) === v} className={(todo.repeat ?? null) === v ? 'active' : ''} onClick={() => updateTodo(todo.id, { repeat: v })}>
+              {l}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="field">
+        <span>Energiaigény</span>
+        <div className="segmented" role="radiogroup" aria-label="Energiaigény">
+          {(
+            [
+              [null, '–'],
+              ['easy', 'könnyű'],
+              ['hard', 'nehéz'],
+            ] as const
+          ).map(([v, l]) => (
+            <button key={l} role="radio" aria-checked={(todo.energy ?? null) === v} className={(todo.energy ?? null) === v ? 'active' : ''} onClick={() => updateTodo(todo.id, { energy: v })}>
+              {l}
+            </button>
+          ))}
+        </div>
+      </div>
+      {todo.repeat && <p className="muted small">Teljesítéskor a következő példány a Később csoportba kerül, a következő határidővel.</p>}
       {todo.status === 'open' && (
         <div className="row">
           {todo.bucket === 'later' || pinned ? (

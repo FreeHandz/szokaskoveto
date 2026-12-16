@@ -35,6 +35,14 @@ export interface Habit extends BaseRecord {
   archivedAt: string | null;
   /** Automatikusan számolt szokás azonosítója (pl. 'bedtimeOnTime'), különben null. */
   auto?: string | null;
+  /** Minimum cél (a „target” az ideális): rossz napon ez is sikernek számít. */
+  minTarget?: number | null;
+  /** „Miért csinálom?” – gyengébb napokon megjelenik a kártyán. */
+  why?: string | null;
+  /** Szokásláncolás: ennek a szokásnak a teljesítése után javasoljuk ezt. */
+  chainAfter?: string | null;
+  /** Mérés (pl. testsúly): a kimaradt nap hiányzó adat, nem 0. */
+  measure?: boolean;
 }
 
 export interface HabitEntry extends BaseRecord {
@@ -42,6 +50,12 @@ export interface HabitEntry extends BaseRecord {
   date: string;
   value: number;
   note: string | null;
+  /** A bejelölés időpontja (ÓÓ:PP). */
+  time?: string | null;
+  /** Építendőnél: miért maradt ki. */
+  skipReason?: string | null;
+  /** Kerülendőnél: mi előzte meg. */
+  triggers?: string[];
 }
 
 export interface Timer extends BaseRecord {
@@ -72,7 +86,16 @@ export interface JournalEntry extends BaseRecord {
   text: string;
   bedTime: string | null;
   wakeTime: string | null;
+  /** Napközbeni gyors energiamérések (csak az esti, azaz a napi bejegyzésen). */
+  energyChecks?: EnergyCheck[];
 }
+
+export interface EnergyCheck {
+  time: string;
+  value: number;
+}
+
+export type DayOffKind = 'sick' | 'travel' | 'vacation' | 'rest';
 
 export interface Tag extends BaseRecord {
   name: string;
@@ -104,6 +127,12 @@ export interface Todo extends BaseRecord {
   priority: 'normal' | 'high';
   order: number;
   completedAt: string | null;
+  /** Ismétlődés: teljesítéskor új példány jön létre a következő határidővel. */
+  repeat?: 'weekly' | 'monthly' | null;
+  /** Energiaigény: alacsony energiánál a könnyűek kerülnek előre. */
+  energy?: 'easy' | 'hard' | null;
+  /** Ismétlődőnél: a teljesítéskor létrehozott következő példány (hogy újbóli pipálás ne duplikáljon). */
+  spawnedId?: string | null;
 }
 
 /** Kulcs–érték beállítás. A kulcs az elsődleges kulcs, de a többi rekordhoz hasonlóan van id-ja is. */

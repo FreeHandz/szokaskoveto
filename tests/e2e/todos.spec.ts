@@ -43,8 +43,8 @@ test.describe('teendők', () => {
     await page.keyboard.press('Enter');
     await expect(page.getByRole('button', { name: 'Zongorahangolót hívni (szerkesztés)' })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Zongorahangolót hívni: kiemelt' }).click();
-    await expect(page.getByRole('button', { name: 'Zongorahangolót hívni: kiemelt' })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'Zongorahangolót hívni: fő feladat' }).click();
+    await expect(page.getByRole('button', { name: 'Zongorahangolót hívni: fő feladat' })).toHaveAttribute('aria-pressed', 'true');
 
     await page.getByRole('button', { name: 'Zongorahangolót hívni: további műveletek' }).click();
     const dialog = page.getByRole('dialog');

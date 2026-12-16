@@ -1,6 +1,6 @@
 // Teendők csoportosítása és napi statisztika (tiszta függvények, UI nélkül tesztelve).
 import type { Todo } from '../../db/types';
-import { logicalDate } from '../../lib/day';
+import { addDays, logicalDate } from '../../lib/day';
 
 export type TodoGroup = 'today' | 'later' | 'done';
 
@@ -56,4 +56,39 @@ export type DueState = 'overdue' | 'today' | 'future';
 
 export function dueState(dueDate: string, today: string): DueState {
   return dueDate < today ? 'overdue' : dueDate === today ? 'today' : 'future';
+}
+
+// ---- Ismétlődés, fő feladatok, energiaigény ----
+
+export const MAX_FOCUS = 3;
+
+function addMonths(date: string, n: number): string {
+  const [y, m, d] = date.split('-').map(Number);
+  const target = new Date(Date.UTC(y, m - 1 + n, 1));
+  const last = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  target.setUTCDate(Math.min(d, last));
+  return target.toISOString().slice(0, 10);
+}
+
+/** A következő határidő: az előzőtől (vagy ha nem volt, a mai naptól) egy hét / egy hónap, de mindig a jövőben. */
+export function nextDue(dueDate: string | null, today: string, repeat: 'weekly' | 'monthly'): string {
+  let d = dueDate ?? today;
+  const step = (x: string) => (repeat === 'weekly' ? addDays(x, 7) : addMonths(x, 1));
+  d = step(d);
+  while (d <= today) d = step(d);
+  return d;
+}
+
+/**
+ * A Ma lista sorrendje a Ma képernyőn: elöl a (legfeljebb 3) fő feladat; alacsony energiánál
+ * a könnyűek a nehezek elé kerülnek. Egyébként a kézi sorrend marad.
+ */
+export function arrangeToday(todos: Todo[], lowEnergy: boolean): { focus: Todo[]; rest: Todo[] } {
+  const focus = todos.filter((t) => t.priority === 'high').slice(0, MAX_FOCUS);
+  let rest = todos.filter((t) => !focus.includes(t));
+  if (lowEnergy) {
+    const rank = (t: Todo) => (t.energy === 'easy' ? 0 : t.energy === 'hard' ? 2 : 1);
+    rest = rest.map((t, i) => ({ t, i })).sort((a, b) => rank(a.t) - rank(b.t) || a.i - b.i).map((x) => x.t);
+  }
+  return { focus, rest };
 }

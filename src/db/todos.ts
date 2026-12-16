@@ -2,6 +2,7 @@
 import { getDb } from './db';
 import type { Undo } from './habits';
 import { baseFields, nowIso } from './repo';
+import { nextDue } from '../features/todos/logic';
 import type { Todo } from './types';
 
 /** Új feladat a csoport tetejére. */
@@ -34,11 +35,46 @@ async function patchWithUndo(id: string, patch: Partial<Todo>): Promise<Undo> {
   };
 }
 
-export async function setTodoDone(id: string, done: boolean): Promise<Undo> {
-  return patchWithUndo(id, done ? { status: 'done', completedAt: nowIso() } : { status: 'open', completedAt: null });
+/**
+ * Kész / visszanyitás. Ismétlődő feladatnál a kész jelöléskor létrejön a következő példány
+ * (egyszer: újbóli pipálás nem duplikál); a visszavonás ezt is eltávolítja.
+ */
+export async function setTodoDone(id: string, done: boolean, today?: string): Promise<Undo> {
+  const db = getDb();
+  const before = await db.todos.get(id);
+  let spawned: Todo | null = null;
+  await db.transaction('rw', db.todos, async () => {
+    const patch: Partial<Todo> = done ? { status: 'done', completedAt: nowIso() } : { status: 'open', completedAt: null };
+    if (done && before?.repeat) {
+      const existing = before.spawnedId ? await db.todos.get(before.spawnedId) : undefined;
+      if (!existing || existing.deletedAt) {
+        const day = today ?? new Date().toISOString().slice(0, 10);
+        spawned = {
+          ...baseFields(),
+          title: before.title,
+          status: 'open',
+          bucket: 'later',
+          dueDate: nextDue(before.dueDate, day, before.repeat),
+          priority: before.priority,
+          order: before.order,
+          completedAt: null,
+          repeat: before.repeat,
+          energy: before.energy ?? null,
+          spawnedId: null,
+        };
+        await db.todos.add(spawned);
+        patch.spawnedId = spawned.id;
+      }
+    }
+    await db.todos.update(id, { ...patch, updatedAt: nowIso() });
+  });
+  return async () => {
+    if (spawned) await db.todos.delete(spawned.id);
+    if (before) await db.todos.put({ ...before, updatedAt: nowIso() });
+  };
 }
 
-export function updateTodo(id: string, patch: Partial<Pick<Todo, 'title' | 'dueDate' | 'priority' | 'bucket'>>): Promise<Undo> {
+export function updateTodo(id: string, patch: Partial<Pick<Todo, 'title' | 'dueDate' | 'priority' | 'bucket' | 'repeat' | 'energy'>>): Promise<Undo> {
   return patchWithUndo(id, patch);
 }
 

@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { SuggestionPicker } from './SuggestionPicker';
 import { useRef, useState, type PointerEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { PageHeader } from '../../app/PageHeader';
@@ -59,6 +60,12 @@ export function HabitsManagePage() {
           + Új szokás
         </Link>
       </div>
+      <details className="card">
+        <summary>
+          <strong>Javaslatok</strong> <span className="muted small">(pl. testsúly, fehérje)</span>
+        </summary>
+        <SuggestionPicker existingNames={(all ?? []).map((h) => h.name)} onDone={(n) => n && toast.show(`${n} szokás felvéve.`)} />
+      </details>
       {list.length === 0 ? (
         <div className="card empty">Még nincs szokásod.</div>
       ) : (

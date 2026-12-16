@@ -21,6 +21,8 @@ export function HabitFormPage() {
   const [form, setForm] = useState<HabitInput>(defaultHabitInput);
   const [targetText, setTargetText] = useState('');
   const [stepText, setStepText] = useState('1');
+  const [minText, setMinText] = useState('');
+  const others = useLiveQuery(async () => (await getDb().habits.orderBy('order').toArray()).filter((h) => !h.deletedAt && !h.archivedAt && h.id !== id), [id]) ?? [];
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(!id);
 
@@ -30,6 +32,7 @@ export function HabitFormPage() {
     setForm(rest);
     setTargetText(existing.target ? (existing.type === 'duration' ? durationToInput(existing.target) : formatAmount(existing.target)) : '');
     setStepText(existing.step ? formatAmount(existing.step) : '1');
+    setMinText(existing.minTarget ? (existing.type === 'duration' ? durationToInput(existing.minTarget) : formatAmount(existing.minTarget)) : '');
     setLoaded(true);
   }, [existing, loaded]);
 
@@ -48,6 +51,12 @@ export function HabitFormPage() {
       target = form.type === 'duration' ? parseDurationInput(targetText) : parseAmount(targetText);
       if (!target) return setError(form.type === 'duration' ? 'A cél percben („45”) vagy óra:percben („1:30”) adható meg.' : 'A cél pozitív szám legyen.');
     }
+    let minTarget: number | null = null;
+    if (minText.trim() && form.type !== 'binary' && form.polarity === 'build' && form.targetPeriod === 'day') {
+      minTarget = form.type === 'duration' ? parseDurationInput(minText) : parseAmount(minText);
+      if (!minTarget) return setError('A minimum pozitív szám legyen.');
+      if (target && minTarget >= target) return setError('A minimum legyen kisebb az ideális célnál.');
+    }
     let step: number | null = null;
     if (form.type === 'quantity') {
       step = parseAmount(stepText);
@@ -58,6 +67,9 @@ export function HabitFormPage() {
       ...form,
       name,
       target,
+      minTarget,
+      why: form.why?.trim() || null,
+      chainAfter: form.chainAfter || null,
       step,
       unit: form.type === 'duration' ? 'perc' : form.type === 'quantity' ? form.unit?.trim() || null : null,
       targetPeriod: form.type === 'binary' ? 'day' : form.targetPeriod,
@@ -159,6 +171,22 @@ export function HabitFormPage() {
                 <option value="week">hetente</option>
               </select>
             </label>
+            {form.type === 'quantity' && form.polarity === 'build' && (
+              <label className="check-row">
+                <input type="checkbox" checked={!!form.measure} onChange={(e) => set('measure', e.target.checked)} />
+                <span>
+                  Mérés (pl. testsúly)
+                  <span className="muted small block">A kimaradt nap hiányzó adatnak számít az elemzésben, nem nullának.</span>
+                </span>
+              </label>
+            )}
+            {form.polarity === 'build' && form.targetPeriod === 'day' && (
+              <label className="field-col">
+                <span>Minimum (rossz napokra)</span>
+                <input type="text" inputMode="decimal" value={minText} placeholder={form.type === 'duration' ? 'pl. 10' : 'nem kötelező'} onChange={(e) => setMinText(e.target.value)} />
+                <span className="muted small">A minimum is sikernek számít, a fenti cél az ideális.</span>
+              </label>
+            )}
           </div>
         )}
 
@@ -217,6 +245,26 @@ export function HabitFormPage() {
             </label>
           )}
         </fieldset>
+
+        <label className="field-col">
+          <span>Miért csinálom? (nem kötelező)</span>
+          <input type="text" value={form.why ?? ''} maxLength={140} placeholder="pl. Hogy a koncerten magabiztos legyek." onChange={(e) => set('why', e.target.value)} />
+          <span className="muted small">Gyengébb napokon (ha előző nap kimaradt, vagy alacsony a reggeli energiád) megjelenik a kártyán.</span>
+        </label>
+
+        {others.length > 0 && (
+          <label className="field">
+            <span>Ezután jön (szokásláncolás)</span>
+            <select value={form.chainAfter ?? ''} onChange={(e) => set('chainAfter', e.target.value || null)}>
+              <option value="">— nincs —</option>
+              {others.map((h) => (
+                <option key={h.id} value={h.id}>
+                  {h.name} után
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
 
         <label className="field">
           <span>Napszak</span>

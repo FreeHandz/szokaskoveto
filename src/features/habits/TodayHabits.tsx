@@ -2,11 +2,14 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDate } from '../../app/DateContext';
 import type { Habit, TimeOfDay } from '../../db/types';
-import { logicalDate } from '../../lib/day';
+import { getDb } from '../../db/db';
+import { setEntryValue } from '../../db/habits';
+import { addDays, logicalDate } from '../../lib/day';
+import { useLowEnergy } from '../journal/energy';
 import { useToast } from '../../ui/Toast';
 import { EntryEditor } from './EntryEditor';
-import { AutoHabitCard, HabitCard } from './HabitCard';
-import { goalReached, isDueOn, TIME_OF_DAY_LABELS, weekStats } from './logic';
+import { AutoHabitCard, HabitCard, type EditFocus } from './HabitCard';
+import { goalReached, isDayDone, isDueOn, isScheduledDay, newMilestone, TIME_OF_DAY_LABELS, weekStats, type ValueMap } from './logic';
 import { SuggestionPicker } from './SuggestionPicker';
 import { useHabitDay, useTick } from './useHabitData';
 
@@ -18,7 +21,8 @@ export function TodayHabits() {
   const data = useHabitDay(selectedDate);
   const toast = useToast();
   const now = useTick(!!data?.timers.length);
-  const [editing, setEditing] = useState<{ habit: Habit; focus: 'value' | 'note' } | null>(null);
+  const [editing, setEditing] = useState<{ habit: Habit; focus: EditFocus } | null>(null);
+  const lowEnergy = useLowEnergy(selectedDate);
   const [showOther, setShowOther] = useState(false);
 
   if (!data) return null;
@@ -54,6 +58,35 @@ export function TodayHabits() {
   const counted = due.filter((x) => !x.h.auto || x.value !== undefined);
   const doneCount = counted.filter((x) => goalReached(x.h, x.value, x.week)).length;
 
+  // Teljesítés után: elért mérföldkő és a lánc következő szokása egy üzenetben.
+  const completed = async (h: Habit) => {
+    const rows = (await getDb().habitEntries.where('habitId').equals(h.id).toArray()).filter((e) => !e.deletedAt);
+    const after: ValueMap = new Map(rows.map((e) => [e.date, e.value]));
+    const before: ValueMap = new Map(after);
+    before.delete(selectedDate);
+    const milestone = newMilestone(h, before, after);
+    const next = info.find((x) => x.h.chainAfter === h.id && !x.h.auto && !goalReached(x.h, x.value, x.week));
+    if (!milestone && !next) return;
+    const parts = [milestone ? `Mérföldkő: ${milestone} – ${h.name}` : null, next ? `Következő: ${next.h.name}` : null].filter(Boolean);
+    toast.show(parts.join(' · '), {
+      durationMs: 7000,
+      action: next
+        ? next.h.type === 'binary'
+          ? { label: 'Kész', run: async () => void (await setEntryValue(next.h.id, selectedDate, next.h.polarity === 'avoid' ? 0 : 1)) }
+          : { label: 'Megnyitás', run: () => setEditing({ habit: next.h, focus: 'value' }) }
+        : undefined,
+    });
+  };
+
+  // Gyengébb nap: alacsony energia, vagy az előző (ütemezett) napon kimaradt.
+  const yesterday = addDays(selectedDate, -1);
+  const weak = (h: Habit) => {
+    if (h.polarity !== 'build' || !h.why) return false;
+    if (lowEnergy) return true;
+    const values = data.weekValues.get(h.id);
+    return isScheduledDay(h, yesterday) && yesterday >= logicalDate(new Date(h.createdAt)) && !isDayDone(h, values?.get(yesterday));
+  };
+
   const card = (x: (typeof info)[number]) =>
     x.h.auto ? (
       <AutoHabitCard key={x.h.id} habit={x.h} date={selectedDate} value={x.week.values?.get(selectedDate)} records={data.records} />
@@ -70,6 +103,8 @@ export function TodayHabits() {
       startDate={logicalDate(new Date(x.h.createdAt))}
       now={now}
       onEdit={(focus) => setEditing({ habit: x.h, focus })}
+      showWhy={weak(x.h)}
+      onCompleted={completed}
     />
   );
 

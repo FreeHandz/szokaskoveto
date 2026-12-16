@@ -4,6 +4,7 @@ import { DEFAULT_THRESHOLDS, type Thresholds } from '../../analysis/analyze';
 import { SAMPLE_EFFECTS } from '../../analysis/sampleData';
 import { useDate } from '../../app/DateContext';
 import { PageHeader } from '../../app/PageHeader';
+import { getDb } from '../../db/db';
 import { countSample, insertSample, removeSample } from '../../db/sample';
 import { setLocal, setSetting } from '../../db/repo';
 import { useLocal, useSetting } from '../../ui/hooks';
@@ -44,7 +45,8 @@ export function AnalysisSettingsPage() {
 
   return (
     <div className="page">
-      <PageHeader title="Elemzési küszöbök" back="/beallitasok" />
+      <PageHeader title="Elemzés beállításai" back="/beallitasok" />
+      <DayScoreSection />
       <section className="card">
         <p className="muted small">
           Ezek döntik el, mi jelenik meg találatként. Lazább küszöbökkel több, de megbízhatatlanabb találat lesz. A d a két csoport különbsége szórásegységben, az r a rangkorreláció.
@@ -130,6 +132,32 @@ function DevTools() {
           </div>
         </>
       )}
+    </section>
+  );
+}
+
+/** Saját napi pontszám: a kiválasztott skálák normált átlaga, külön eredményváltozóként. */
+function DayScoreSection() {
+  const chosen = useSetting<string[]>('dayScoreMetrics', []);
+  const metrics = useLiveQuery(async () => (await getDb().journalMetrics.orderBy('order').toArray()).filter((m) => !m.deletedAt && !m.archivedAt)) ?? [];
+  if (!metrics.length) return null;
+  const toggle = (id: string) => setSetting('dayScoreMetrics', chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id]);
+  return (
+    <section className="card">
+      <h2>Saját napi pontszám</h2>
+      <p className="muted small">
+        Válaszd ki, mi alkot egy jó napot. Az elemzés ezek 0–100-ra számolt átlagára is keres összefüggést, és ez az alapja a kulcsszavas nézetnek. A fordított skálák (pl. stressz) automatikusan megfordulnak.
+      </p>
+      <div className="check-grid">
+        {metrics.map((m) => (
+          <label key={m.id} className="check-row">
+            <input type="checkbox" checked={chosen.includes(m.id)} onChange={() => toggle(m.id)} />
+            <span>
+              {m.name} <span className="muted small">({m.kind === 'morning' ? 'reggel' : 'este'})</span>
+            </span>
+          </label>
+        ))}
+      </div>
     </section>
   );
 }

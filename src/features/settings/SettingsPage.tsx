@@ -78,7 +78,7 @@ export function SettingsPage() {
         <Link to="/beallitasok/elemzes" className="settings-link">
           <Icon name="insights" />
           <span>
-            <strong>Elemzési küszöbök</strong>
+            <strong>Elemzés: napi pontszám, küszöbök</strong>
             <span className="muted small">Mi számít találatnak; fejlesztői mód és mintaadat</span>
           </span>
           <Icon name="chevron" className="chev" />

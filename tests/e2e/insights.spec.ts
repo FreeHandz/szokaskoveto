@@ -25,7 +25,7 @@ test('elemzés: mintaadat a fejlesztői módban, találatkártya, részletek, el
 
   await page.getByRole('tab', { name: 'Trendek' }).click();
   await expect(page.getByText('Pontok: napi érték · vonal: 7 napos mozgóátlag.', { exact: false })).toBeVisible();
-  await page.getByRole('tab', { name: 'Napi táblázat' }).click();
+  await page.getByRole('tab', { name: 'Táblázat' }).click();
   await expect(page.getByRole('columnheader', { name: 'Elvégzett teendők' })).toBeVisible();
 
   await page.goto('/#/beallitasok/elemzes');

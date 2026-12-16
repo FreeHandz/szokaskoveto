@@ -53,6 +53,8 @@ function run(req: Omit<WorkerRequest, 'id'>): Promise<AnalysisState> {
 function useRawData(): { raw: RawData; signature: string } | undefined {
   const { today } = useDate();
   const dayBoundary = useSetting('dayBoundary', DEFAULT_DAY_BOUNDARY);
+  const dayOffs = useSetting<Record<string, string>>('dayOffs', {});
+  const dayScoreMetrics = useSetting<string[]>('dayScoreMetrics', []);
   return useLiveQuery(async () => {
     const db = getDb();
     const [habits, habitEntries, journalEntries, journalMetrics, tags, healthDaily, todos] = await Promise.all([
@@ -67,9 +69,9 @@ function useRawData(): { raw: RawData; signature: string } | undefined {
     const all = [habits, habitEntries, journalEntries, journalMetrics, tags, healthDaily, todos];
     let latest = '';
     for (const t of all) for (const r of t) if (r.updatedAt > latest) latest = r.updatedAt;
-    const signature = `${all.map((t) => t.length).join(',')}|${latest}|${today}|${dayBoundary}`;
-    return { raw: { habits, habitEntries, journalEntries, journalMetrics, tags, healthDaily, todos, dayBoundary, today }, signature };
-  }, [today, dayBoundary]);
+    const signature = `${all.map((t) => t.length).join(',')}|${latest}|${today}|${dayBoundary}|${JSON.stringify(dayOffs)}|${dayScoreMetrics.join(',')}`;
+    return { raw: { habits, habitEntries, journalEntries, journalMetrics, tags, healthDaily, todos, dayBoundary, today, dayOffs, dayScoreMetrics }, signature };
+  }, [today, dayBoundary, JSON.stringify(dayOffs), dayScoreMetrics.join(",")]);
 }
 
 export function useAnalysis(periodDays: number | null): { state: AnalysisState | null; loading: boolean; error: string | null } {

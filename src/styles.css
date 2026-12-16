@@ -2346,3 +2346,332 @@ input[aria-invalid='true'] {
   color: var(--bg);
   border-color: var(--text);
 }
+
+/* ==== Bővítések: szokásminták, napállapot, energia ==== */
+.habit-why {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.8rem;
+  font-style: italic;
+  color: var(--text);
+  opacity: 0.75;
+  white-space: normal;
+}
+.progress[data-min] {
+  position: relative;
+  overflow: visible;
+}
+.progress[data-min]::after {
+  content: '';
+  position: absolute;
+  left: var(--min);
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--text);
+  opacity: 0.35;
+}
+.chip-field {
+  border: none;
+  padding: 0;
+  margin: 0.25rem 0 0;
+}
+.chip-field legend {
+  font-size: 0.85rem;
+  font-weight: 550;
+  margin-bottom: 0.45rem;
+  padding: 0;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.chip-input {
+  min-height: 36px !important;
+  width: 7.5rem;
+  font-size: 0.9rem !important;
+  border-style: dashed !important;
+}
+.chip-quiet {
+  border-color: transparent;
+  color: var(--muted);
+}
+.narrow-field input {
+  max-width: 8rem;
+}
+
+.day-status {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.day-off-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem 0.6rem 0.6rem 0.9rem;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  font-size: 0.9rem;
+}
+.day-off-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.day-off-link {
+  align-self: flex-start;
+  color: var(--muted);
+  padding-left: 0.1rem;
+}
+.energy-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+}
+.energy-label {
+  font-size: 0.85rem;
+  font-weight: 550;
+  color: var(--muted);
+}
+.energy-buttons {
+  display: inline-flex;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  overflow: hidden;
+}
+.energy-btn {
+  width: 40px;
+  height: 36px;
+  border: none;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.energy-btn:last-child {
+  border-right: none;
+}
+.energy-btn:hover {
+  background: var(--surface-2);
+}
+.energy-btn:active {
+  background: var(--text);
+  color: var(--bg);
+}
+.energy-today {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 24px;
+}
+.energy-dot {
+  width: 6px;
+  height: calc(var(--lvl) * 20%);
+  min-height: 4px;
+  padding: 0;
+  border: none;
+  border-radius: 2px;
+  background: var(--text);
+  opacity: calc(0.3 + var(--lvl) * 0.14);
+  cursor: pointer;
+}
+
+.hbars {
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.hbars li {
+  display: grid;
+  grid-template-columns: minmax(7rem, 40%) 1fr 2rem;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.88rem;
+}
+.hbar-track {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.hbar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--text);
+  opacity: 0.7;
+}
+.hbar-n {
+  color: var(--muted);
+}
+.section-label {
+  margin-top: 0.75rem !important;
+}
+.why-quote {
+  margin: 0;
+  padding: 0.25rem 0 0.25rem 0.9rem;
+  border-left: 2px solid var(--border-strong);
+  font-style: italic;
+  color: var(--muted);
+}
+.milestone-total {
+  font-size: 1.05rem;
+  margin: 0 0 0.5rem;
+}
+.milestone-total strong {
+  font-size: 1.6rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.milestones {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0 0 0.5rem;
+  padding: 0;
+}
+.milestones li {
+  font-size: 0.8rem;
+  font-weight: 550;
+  padding: 0.15rem 0.55rem;
+  border-radius: 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.day-off-link {
+  font-size: 0.85rem;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+}
+
+/* Elemzés: kulcsszavak, visszatekintés, energiagörbe */
+.tabs-scroll {
+  display: flex;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs-scroll::-webkit-scrollbar {
+  display: none;
+}
+.tabs-scroll button {
+  flex: none;
+}
+.keyword-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.keyword {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.keyword.good {
+  border-color: color-mix(in srgb, var(--green) 35%, var(--border));
+  background: color-mix(in srgb, var(--green) 8%, var(--surface));
+}
+.keyword.bad {
+  border-color: color-mix(in srgb, var(--red) 35%, var(--border));
+  background: color-mix(in srgb, var(--red) 7%, var(--surface));
+}
+.keyword-word {
+  font-weight: 550;
+}
+.review-table th[scope='row'] {
+  font-weight: 500;
+  text-align: left;
+}
+.delta {
+  margin-left: 0.35rem;
+  font-size: 0.7rem;
+}
+.delta.up {
+  color: var(--green);
+}
+.delta.down {
+  color: var(--red);
+}
+.energy-curve {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 6px;
+  height: 140px;
+  margin: 0.25rem 0 0.5rem;
+}
+.ec-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.ec-bar-wrap {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  background: var(--surface-2);
+  border-radius: 4px;
+}
+.ec-bar {
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+  background: color-mix(in srgb, var(--text) 45%, var(--surface));
+}
+.ec-bar.best {
+  background: var(--text);
+}
+.ec-label {
+  font-size: 0.7rem;
+  color: var(--muted);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.todo-tag {
+  flex: none;
+  font-size: 0.72rem;
+  font-weight: 550;
+  padding: 0.1rem 0.4rem;
+  border-radius: 6px;
+  color: var(--muted);
+  background: var(--surface-2);
+  white-space: nowrap;
+}
+.todo-tag.energy-hard {
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+.focus-list .todo-title {
+  font-weight: 600;
+}
+.today-todos .section-label {
+  margin: 0.5rem 0 0.25rem !important;
+}
+.page > * {
+  min-width: 0;
+}
+.tabs-scroll {
+  flex-wrap: nowrap;
+  width: max-content;
+  max-width: 100%;
+}

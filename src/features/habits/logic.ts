@@ -31,14 +31,24 @@ export function didIt(value: number | undefined): boolean {
   return (value ?? 0) > EPS;
 }
 
-/** Sikeres-e a nap. Kerülendőnél akkor, ha nem fordult elő. */
+/** Sikeres-e a nap. Kerülendőnél akkor, ha nem fordult elő. Minimum cél esetén már az is siker. */
 export function isDayDone(habit: Habit, value: number | undefined): boolean {
   if (habit.polarity === 'avoid') return !didIt(value);
   const v = value ?? 0;
   if (habit.type === 'binary') return v >= 1 - EPS;
-  if (habit.targetPeriod === 'day' && habit.target) return v >= habit.target - EPS;
+  if (habit.targetPeriod === 'day' && (habit.minTarget || habit.target)) return v >= (habit.minTarget || habit.target)! - EPS;
   return v > EPS;
 }
+
+/** Elérte-e az ideális (teljes) napi célt; minimum nélkül ugyanaz, mint az isDayDone. */
+export function isIdealReached(habit: Habit, value: number | undefined): boolean {
+  if (habit.polarity === 'avoid' || habit.type === 'binary' || !habit.target || habit.targetPeriod !== 'day') return isDayDone(habit, value);
+  return (value ?? 0) >= habit.target - EPS;
+}
+
+/** Szabadnapok (beteg, utazás, szabadság, pihenő): a sorozatot nem szakítják meg, az arányba nem számítanak. */
+export type OffDays = ReadonlySet<string>;
+const NO_OFF: OffDays = new Set();
 
 export interface WeekStats {
   /** Hány napon csinálta a héten (hétfőtől az adott napig). */
@@ -88,7 +98,7 @@ export interface Streaks {
   lastOccurrence: string | null;
 }
 
-export function computeStreaks(habit: Habit, values: ValueMap, today: string, start: string): Streaks {
+export function computeStreaks(habit: Habit, values: ValueMap, today: string, start: string, off: OffDays = NO_OFF): Streaks {
   if (start > today) return { current: 0, longest: 0, unit: 'day', lastOccurrence: null };
 
   if (habit.polarity === 'avoid') {
@@ -116,7 +126,10 @@ export function computeStreaks(habit: Habit, values: ValueMap, today: string, st
     for (let w = startOfWeek(start); w <= thisWeek; w = addDays(w, 7)) {
       const end = w === thisWeek ? today : addDays(w, 6);
       const { count } = weekStats(habit, values, end);
-      if (count >= n) {
+      let offInWeek = 0;
+      for (let d = w; d <= addDays(w, 6); d = addDays(d, 1)) if (off.has(d)) offInWeek++;
+      const need = Math.ceil((n * (7 - offInWeek)) / 7);
+      if (count >= need) {
         run++;
         longest = Math.max(longest, run);
       } else if (w !== thisWeek) {
@@ -130,6 +143,7 @@ export function computeStreaks(habit: Habit, values: ValueMap, today: string, st
   let longest = 0;
   for (let d = start; d <= today; d = addDays(d, 1)) {
     if (!isScheduledDay(habit, d)) continue;
+    if (off.has(d) && !didIt(values.get(d))) continue;
     if (isDayDone(habit, values.get(d))) {
       run++;
       longest = Math.max(longest, run);
@@ -150,7 +164,7 @@ export interface Rate {
 }
 
 /** Teljesítési arány az utolsó `days` napban (a szokás kezdete előtti napok nélkül). */
-export function completionRate(habit: Habit, values: ValueMap, today: string, start: string, days: number): Rate | null {
+export function completionRate(habit: Habit, values: ValueMap, today: string, start: string, days: number, off: OffDays = NO_OFF): Rate | null {
   const from = [addDays(today, -(days - 1)), start].sort()[1];
   if (from > today) return null;
   let done = 0;
@@ -163,6 +177,7 @@ export function completionRate(habit: Habit, values: ValueMap, today: string, st
   }
   for (let d = from; d <= today; d = addDays(d, 1)) {
     if (!isScheduledDay(habit, d)) continue;
+    if (off.has(d) && !didIt(values.get(d))) continue;
     const ok = isDayDone(habit, values.get(d));
     // A ma még nem teljesített nap nem számít bele (folyamatban van).
     if (d === today && !ok && habit.polarity === 'build') continue;
@@ -299,3 +314,51 @@ export function describeSchedule(habit: Habit): string {
     .map((d) => WEEKDAY_SHORT[d])
     .join(', ');
 }
+
+// ---- Mérföldkövek ----
+
+export const DAY_MILESTONES = [7, 30, 100, 200, 365, 500, 1000];
+export const HOUR_MILESTONES = [10, 25, 50, 100, 250, 500, 1000];
+
+export interface Milestones {
+  days: number;
+  /** Idő alapú szokásnál az összes óra. */
+  hours: number | null;
+  reached: string[];
+  next: string | null;
+}
+
+/** Hány napon teljesült összesen (nem sorozat), és idő alapú szokásnál hány óra gyűlt össze. */
+export function milestones(habit: Habit, values: ValueMap): Milestones {
+  let days = 0;
+  let seconds = 0;
+  for (const v of values.values()) {
+    if (habit.polarity === 'build' && isDayDone(habit, v)) days++;
+    seconds += v;
+  }
+  const hours = habit.type === 'duration' ? seconds / 3600 : null;
+  const reached: string[] = [];
+  let next: string | null = null;
+  if (habit.polarity === 'build') {
+    for (const m of DAY_MILESTONES) if (days >= m) reached.push(`${m} nap`);
+    const nd = DAY_MILESTONES.find((m) => m > days);
+    if (nd) next = `${nd} nap (még ${nd - days})`;
+  }
+  if (hours !== null) {
+    for (const m of HOUR_MILESTONES) if (hours >= m) reached.push(`${m} óra`);
+    const nh = HOUR_MILESTONES.find((m) => m > hours);
+    if (nh) next = (next ? next + ' · ' : '') + `${nh} óra (még ${Math.ceil(nh - hours)})`;
+  }
+  return { days, hours, reached, next };
+}
+
+/** Az épp most elért mérföldkő (előtte–utána összevetés), vagy null. */
+export function newMilestone(habit: Habit, before: ValueMap, after: ValueMap): string | null {
+  const a = milestones(habit, before).reached;
+  const b = milestones(habit, after).reached;
+  const fresh = b.filter((x) => !a.includes(x));
+  return fresh.length ? fresh[fresh.length - 1] : null;
+}
+
+/** Késő esti-e a bejelölés (az alvásra gyakorolt hatás vizsgálatához). */
+export const LATE_FROM = '18:00';

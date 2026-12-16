@@ -107,3 +107,15 @@ export async function setHealthField(date: string, field: HealthField, value: nu
     await db.healthDaily.put({ ...cur, [field]: value, sources, deletedAt: null, updatedAt: nowIso() });
   });
 }
+
+// ---- Napközbeni energiamérés (a napi, azaz esti bejegyzésen tárolva) ----
+
+export function addEnergyCheck(date: string, value: number, time: string) {
+  return upsertJournal(date, 'evening', (cur) => ({
+    energyChecks: [...(cur.energyChecks ?? []), { time, value }].sort((a, b) => a.time.localeCompare(b.time)),
+  }));
+}
+
+export function removeEnergyCheck(date: string, time: string) {
+  return upsertJournal(date, 'evening', (cur) => ({ energyChecks: (cur.energyChecks ?? []).filter((c) => c.time !== time) }));
+}

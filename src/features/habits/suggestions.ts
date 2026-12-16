@@ -35,6 +35,18 @@ export const SUGGESTIONS: Suggestion[] = [
     input: { ...base, name: 'Víz', type: 'quantity', unit: 'l', step: 0.25, target: 2, icon: '💧', color: HABIT_COLORS[5] },
   },
   {
+    key: 'protein',
+    label: 'Fehérje',
+    description: 'gramm, ideálisan 140, minimum 100',
+    input: { ...base, name: 'Fehérje', type: 'quantity', unit: 'g', step: 20, target: 140, minTarget: 100, icon: '🍗', color: HABIT_COLORS[4], why: 'Izomépítéshez kell az alapanyag.' },
+  },
+  {
+    key: 'weight',
+    label: 'Testsúly',
+    description: 'heti egyszeri mérés, kg',
+    input: { ...base, name: 'Testsúly', type: 'quantity', unit: 'kg', step: 0.1, schedule: { kind: 'timesPerWeek', timesPerWeek: 1 }, timeOfDay: 'morning', measure: true, icon: '⚖️', color: HABIT_COLORS[7] },
+  },
+  {
     key: 'alcohol',
     label: 'Alkohol',
     description: 'kerülendő, igen/nem',

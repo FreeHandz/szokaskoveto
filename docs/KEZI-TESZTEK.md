@@ -78,3 +78,9 @@ Az automatikusan ellenőrzött pontok a táblázat végén.
 1. Kövesd a [tools/garmin_sync/README.md](../tools/garmin_sync/README.md) lépéseit, és futtasd: `python garmin_sync.py --selftest`, majd `--folder <mentési mappa>`.
 2. Elvárt: a `garmin/` mappában napi JSON-fájlok és `_status.json`; az appban (Chrome/Edge, mentési mappa beállítva) újratöltés után a Napló → Egészség táblázatban megjelennek az értékek, a Beállítások → Napló és egészségadatok alatt az utolsó sikeres futás.
 3. Hibapróba: írd át a `_status.json`-ban az `error` mezőt egy szövegre, töltsd újra az appot. Elvárt: sárga „Garmin-szinkron … hiba” sáv „Bevitel kézzel” gombbal, az app minden más része működik.
+
+## 8. Telefonos bevitel és új funkciók
+
+1. Telefonon a Napló → Egészség → Adatok bevitele oldalon az Elalvás mezőbe írd: 2315. Elvárt: számbillentyűzet, a mezőben „23:15”.
+2. Kerülendő szokás bejelölése után megjelenik a „mi előzte meg?” ablak; az okok a szokás részletes oldalán, a Minták kártyán összesítve látszanak.
+3. Az „Energia most” gombokkal pár nap alatt rögzíts 2–3 mérést naponta; az Elemzés → Trendek → Napi energiagörbe mutatja a legjobb sávot.

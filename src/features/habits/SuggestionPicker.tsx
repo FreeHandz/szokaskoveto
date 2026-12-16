@@ -2,13 +2,24 @@ import { useState } from 'react';
 import { addSuggestions, SUGGESTIONS } from './suggestions';
 
 /** Szokásjavaslatok: koppintással kijelölhetők, egy gombbal felvehetők. */
-export function SuggestionPicker({ onDone, doneLabel = 'Felvétel', skipLabel }: { onDone: (added: number) => void; doneLabel?: string; skipLabel?: string }) {
+export function SuggestionPicker({
+  onDone,
+  doneLabel = 'Felvétel',
+  skipLabel,
+  existingNames = [],
+}: {
+  onDone: (added: number) => void;
+  doneLabel?: string;
+  skipLabel?: string;
+  /** A már meglévő szokások neve: ezeket nem ajánljuk újra. */
+  existingNames?: string[];
+}) {
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   return (
     <div className="suggestions">
       <ul className="chip-list" aria-label="Szokásjavaslatok">
-        {SUGGESTIONS.map((s) => {
+        {SUGGESTIONS.filter((s) => !existingNames.some((n) => n.toLowerCase() === s.input.name.toLowerCase())).map((s) => {
           const on = picked.includes(s.key);
           return (
             <li key={s.key}>
@@ -36,6 +47,7 @@ export function SuggestionPicker({ onDone, doneLabel = 'Felvétel', skipLabel }:
             setBusy(true);
             const n = await addSuggestions(picked);
             setBusy(false);
+            setPicked([]);
             onDone(n);
           }}
         >
