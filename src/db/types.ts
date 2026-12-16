@@ -6,6 +6,8 @@ export interface BaseRecord {
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
+  /** Fejlesztői mintaadat: soha nem kerül mentésbe, egy gombbal eltávolítható. */
+  sample?: boolean;
 }
 
 export type HabitType = 'binary' | 'quantity' | 'duration';

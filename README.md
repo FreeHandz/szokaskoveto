@@ -10,8 +10,8 @@ Offline-first személyes webapp: szokáskövető esti naplóval, TODO lista és 
 | 2. Szokások | felvétel és szerkesztés, bejelölés mindhárom típussal, stopper (fejlécben is), kerülendő szokások, ütemezés, pótlás, visszavonás, részletes nézet hőtérképpel, sorozattal és statisztikával, szokásjavaslatok | kész |
 | 3. Napló és egészségadatok | esti napló (skálák, címkék, szöveg, szokás-összegző sáv), reggeli check-in, Garmin-mezők kézi bevitele, Napló nézet (lista, keresés, trendek 7 napos átlaggal, egészségtáblázat), automatikusan számolt alvásszokások, skálák/címkék kezelése, emlékeztetők | kész |
 | 4. TODO | gyors bevitel (N), Ma / Később / Kész, kipipálás visszavonással, határidő (lejárt pirossal, mai a Ma csoportban), kiemelés, helyben szerkesztés, húzás csoporton belül és között, balra húzással törlés, Ma kártya | kész |
-| 5. Elemzés | | következik |
-| 6. Garmin-import | | |
+| 5. Elemzés | napi táblázat (CSV-export), X-es vs. nem X-es napok (Cohen-féle d, Welch-próba, Benjamini–Hochberg), Spearman-korreláció harmadokkal, 0–2 napos késleltetés, hétvége-ellenőrzés, találatkártyák magyar mondattal, szűrés, trendek, Web Worker gyorsítótárral, állítható küszöbök, fejlesztői mintaadat | kész |
+| 6. Garmin-import | | következik |
 
 ## Indítás
 
@@ -46,6 +46,7 @@ A mappába mentés kézi ellenőrzése: [docs/KEZI-TESZTEK.md](docs/KEZI-TESZTEK
 - `src/db/habits.ts` – szokások, bejegyzések és stopperek; minden módosítás visszavonó függvényt ad.
 - `src/db/` – Dexie-séma (`schema.ts`, számozott verziók), megnyitás migráció előtti pillanatképpel (`db.ts`), adatelérés (`repo.ts`), alapadatok (`defaults.ts`). A UI csak ezeken keresztül ír.
 - `src/backup/` – mentésfájl formátuma és SHA-256 (`format.ts`), Zod-ellenőrzés (`validate.ts`), pillanatképek (`snapshots.ts`), import/visszaállítás (`restore.ts`), mappa (`folder.ts`), automatikus mentés (`autosave.ts`), export (`export.ts`).
+- `src/analysis/` – elemzés: napi táblázat (`buildDailyTable.ts`), statisztika (`stats.ts`), összevetés és besorolás (`analyze.ts`), mondatok (`sentences.ts`), Web Worker (`worker.ts`), mintaadat (`sampleData.ts`).
 - `src/lib/` – nap határa és dátumok (`day.ts`, Europe/Budapest), formázás, tartós tárhely.
 - `src/app/` – indítás, útvonalak, elrendezés, dátumváltó.
 - `src/db/todos.ts` – teendők; minden módosítás visszavonó függvényt ad.

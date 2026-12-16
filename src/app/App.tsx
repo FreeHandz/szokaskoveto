@@ -6,7 +6,8 @@ import { Onboarding } from '../features/onboarding/Onboarding';
 import { HabitDetailPage } from '../features/habits/HabitDetailPage';
 import { HabitFormPage } from '../features/habits/HabitFormPage';
 import { HabitsManagePage } from '../features/habits/HabitsManagePage';
-import { InsightsPage } from '../features/placeholders';
+import { InsightsPage } from '../features/insights/InsightsPage';
+import { AnalysisSettingsPage } from '../features/settings/AnalysisSettingsPage';
 import { TodoPage } from '../features/todos/TodoPage';
 import { HealthDayPage } from '../features/health/HealthDayPage';
 import { EveningJournalPage } from '../features/journal/EveningJournalPage';
@@ -59,6 +60,7 @@ export function App() {
                 <Route path="beallitasok/kuka" element={<TrashPage />} />
                 <Route path="beallitasok/szokasok" element={<HabitsManagePage />} />
                 <Route path="beallitasok/naplo" element={<JournalSettingsPage />} />
+                <Route path="beallitasok/elemzes" element={<AnalysisSettingsPage />} />
                 <Route path="szokas/uj" element={<HabitFormPage />} />
                 <Route path="szokas/:id" element={<HabitDetailPage />} />
                 <Route path="szokas/:id/szerkesztes" element={<HabitFormPage />} />

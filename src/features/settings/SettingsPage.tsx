@@ -15,7 +15,6 @@ import { describeStatus } from './backups/BackupIndicator';
 export type ThemeSetting = 'system' | 'light' | 'dark';
 
 const UPCOMING = [
-  ['Elemzési küszöbök', '5. mérföldkő'],
   ['Garmin-mezők és CSV-import', '6. mérföldkő'],
 ] as const;
 
@@ -77,6 +76,14 @@ export function SettingsPage() {
           <span>
             <strong>Napló és egészségadatok</strong>
             <span className="muted small">Skálák, címkék, automatikus szokások, Garmin-mezők, emlékeztetők</span>
+          </span>
+          <Icon name="chevron" className="chev" />
+        </Link>
+        <Link to="/beallitasok/elemzes" className="settings-link">
+          <Icon name="insights" />
+          <span>
+            <strong>Elemzési küszöbök</strong>
+            <span className="muted small">Mi számít találatnak; fejlesztői mód és mintaadat</span>
           </span>
           <Icon name="chevron" className="chev" />
         </Link>
