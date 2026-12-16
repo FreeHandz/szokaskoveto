@@ -55,6 +55,7 @@ test('mennyiség léptetése, pontos érték, pótlás előző napra', async ({ 
 
 test('kerülendő szokás: számláló és megtörtént jelölés', async ({ page }) => {
   await finishOnboarding(page, ['Alkohol']);
+  await page.getByRole('tab', { name: 'Kerülendő' }).click();
   await expect(page.getByText(/1 napja nem/)).toBeVisible();
   await page.getByRole('button', { name: /Alkohol: nem történt meg/ }).click();
   await expect(page.getByText('Ma megtörtént')).toBeVisible();

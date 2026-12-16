@@ -85,3 +85,38 @@ describe('szokások', () => {
     expect((await db.habits.get(a.id))?.archivedAt).toBeNull();
   });
 });
+
+describe('koppintások időpontjai', () => {
+  it('minden + koppintás időpontja mentődik, − az utolsót törli, 0-nál mind törlődik', async () => {
+    const { vi } = await import('vitest');
+    const { logicalDate } = await import('../../src/lib/day');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const h = await createHabit({ ...defaultHabitInput(), name: 'Kávé', type: 'quantity', step: 1, unit: 'csésze' });
+      const at = (hh: number, mm: number) => vi.setSystemTime(new Date(2026, 11, 16, hh, mm));
+      at(7, 30);
+      const date = logicalDate(new Date());
+      await adjustEntry(h.id, date, 1);
+      at(10, 15);
+      await adjustEntry(h.id, date, 1);
+      at(14, 5);
+      await adjustEntry(h.id, date, 1);
+      let e = (await live())[0];
+      expect(e.value).toBe(3);
+      expect(e.times).toEqual(['07:30', '10:15', '14:05']);
+      expect(e.time).toBe('07:30');
+      await adjustEntry(h.id, date, -1);
+      e = (await live())[0];
+      expect(e.times).toEqual(['07:30', '10:15']);
+      await setEntryValue(h.id, date, 0);
+      e = (await live())[0];
+      expect(e.times).toEqual([]);
+      expect(e.time).toBeNull();
+      // múltbeli napra koppintva nincs időpont
+      await adjustEntry(h.id, '2026-12-01', 1);
+      expect((await db.habitEntries.where('date').equals('2026-12-01').first())!.times).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

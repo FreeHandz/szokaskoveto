@@ -109,7 +109,8 @@ export function HabitCard({ habit, date, isToday, entry, week, timer, lastOccurr
 
   if (!avoid && !neutral && !reached && entry?.skipReason) subtitle = `Kihagyva: ${entry.skipReason.toLowerCase()}`;
   if (happened && entry?.triggers?.length) subtitle += ` · ${entry.triggers.join(', ').toLowerCase()}`;
-  if (entry?.time && (value > 0 || happened)) subtitle += ` · ${entry.time}`;
+  const times = entry?.times?.length ? entry.times : entry?.time ? [entry.time] : [];
+  if (times.length && (value > 0 || happened)) subtitle += ` · ${times.length > 4 ? `${times.slice(0, 2).join(', ')} … ${times[times.length - 1]}` : times.join(', ')}`;
 
   const cls = ['habit-card', neutral ? 'is-neutral' : '', reached && !avoid ? 'is-done' : '', happened ? 'is-happened' : '', timer ? 'is-running' : ''].join(' ');
   const style = { '--habit-color': habit.color } as React.CSSProperties;

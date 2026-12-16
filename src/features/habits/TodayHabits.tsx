@@ -24,6 +24,8 @@ export function TodayHabits() {
   const [editing, setEditing] = useState<{ habit: Habit; focus: EditFocus } | null>(null);
   const lowEnergy = useLowEnergy(selectedDate);
   const [showOther, setShowOther] = useState(false);
+  // A kerülendő szokások külön fülön, hogy ne legyenek folyton szem előtt; mindig a jókkal indul.
+  const [tab, setTab] = useState<'good' | 'bad'>('good');
 
   if (!data) return null;
 
@@ -53,8 +55,11 @@ export function TodayHabits() {
     const value = h.auto ? values.get(selectedDate) : entry?.value;
     return { h, entry, week, value, due: isDueOn(h, selectedDate, value, week) };
   });
-  const due = info.filter((x) => x.due);
-  const other = info.filter((x) => !x.due);
+  const hasBad = info.some((x) => x.h.polarity === 'avoid');
+  const activeTab = hasBad ? tab : 'good';
+  const shown = info.filter((x) => (x.h.polarity === 'avoid') === (activeTab === 'bad'));
+  const due = shown.filter((x) => x.due);
+  const other = shown.filter((x) => !x.due);
   // A semleges szokás nem cél, így a „kész” arányba sem számít.
   const counted = due.filter((x) => x.h.polarity !== 'neutral' && (!x.h.auto || x.value !== undefined));
   const doneCount = counted.filter((x) => goalReached(x.h, x.value, x.week)).length;
@@ -112,9 +117,20 @@ export function TodayHabits() {
   return (
     <section aria-label="Szokások">
       <div className="section-head">
-        <h2>Szokások</h2>
+        {hasBad ? (
+          <div className="segmented habit-tabs" role="tablist" aria-label="Szokások típusa">
+            <button type="button" role="tab" aria-selected={activeTab === 'good'} className={activeTab === 'good' ? 'active' : ''} onClick={() => setTab('good')}>
+              Szokások
+            </button>
+            <button type="button" role="tab" aria-selected={activeTab === 'bad'} className={activeTab === 'bad' ? 'active' : ''} onClick={() => setTab('bad')}>
+              Kerülendő
+            </button>
+          </div>
+        ) : (
+          <h2>Szokások</h2>
+        )}
         <span className="muted small" aria-live="polite">
-          {doneCount} / {counted.length} kész
+          {doneCount} / {counted.length} {activeTab === 'bad' ? 'tiszta' : 'kész'}
         </span>
       </div>
       {GROUPS.map((g) => {
@@ -127,7 +143,7 @@ export function TodayHabits() {
           </div>
         );
       })}
-      {due.length === 0 && <p className="card empty muted">Erre a napra nincs esedékes szokás.</p>}
+      {due.length === 0 && <p className="card empty muted">{activeTab === 'bad' ? 'Nincs kerülendő szokás erre a napra.' : 'Erre a napra nincs esedékes szokás.'}</p>}
       {other.length > 0 && (
         <div className="habit-group">
           <button className="disclosure" aria-expanded={showOther} onClick={() => setShowOther((s) => !s)}>

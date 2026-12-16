@@ -106,3 +106,21 @@ test('heti N-szer: bármelyik szám 1 és 7 között kiválasztható', async ({ 
   await page.getByRole('button', { name: 'Felvétel' }).click();
   await expect(page.getByText('0 / 4 ezen a héten')).toBeVisible();
 });
+
+test('a kerülendő szokások külön fülön vannak, a Ma képernyő a jókkal indul', async ({ page }) => {
+  await finishOnboarding(page);
+  for (const [name, avoid] of [['Futás', false], ['Cigi', true]] as const) {
+    await page.goto('/#/szokas/uj');
+    await page.getByLabel('Név').fill(name);
+    if (avoid) await page.getByRole('radio', { name: 'Kerülendő' }).click();
+    await page.getByRole('button', { name: 'Felvétel' }).click();
+    await expect(page.getByRole('heading', { name: 'Ma', exact: true })).toBeVisible();
+  }
+  await page.goto('/#/');
+  await expect(page.getByRole('tab', { name: 'Szokások' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByText('Futás', { exact: true })).toBeVisible();
+  await expect(page.getByText('Cigi', { exact: true })).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Kerülendő' }).click();
+  await expect(page.getByText('Cigi', { exact: true })).toBeVisible();
+  await expect(page.getByText('Futás', { exact: true })).toHaveCount(0);
+});

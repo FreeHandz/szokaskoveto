@@ -90,13 +90,13 @@ async function checkTime(date: string, now = new Date()): Promise<string | null>
   return logicalDate(now, boundary) === date ? formatHHmm(now.getHours() * 60 + now.getMinutes()) : null;
 }
 
-async function upsertEntry(habitId: string, date: string, change: (cur: HabitEntry | null) => Partial<HabitEntry>): Promise<Undo> {
+async function upsertEntry(habitId: string, date: string, change: (cur: HabitEntry | null, now: string | null) => Partial<HabitEntry>): Promise<Undo> {
   const db = getDb();
   const time = await checkTime(date);
   return db.transaction('rw', db.habitEntries, async () => {
     const existing = (await findEntry(habitId, date)) ?? null;
     const live = existing && !existing.deletedAt ? existing : null;
-    const patch = { ...change(live) };
+    const patch = { ...change(live, time) };
     // Időpont: az első pozitív értéknél rögzül; nullára állításkor törlődik. A kihagyás oka csak 0-nál marad meg.
     if (patch.value !== undefined) {
       if (patch.value > 0) {
@@ -104,6 +104,7 @@ async function upsertEntry(habitId: string, date: string, change: (cur: HabitEnt
         if (patch.skipReason === undefined) patch.skipReason = null;
       } else {
         if (patch.time === undefined) patch.time = null;
+        if (patch.times === undefined) patch.times = [];
         if (patch.triggers === undefined) patch.triggers = [];
       }
     }
@@ -128,11 +129,26 @@ export function setEntryValue(habitId: string, date: string, value: number): Pro
   return upsertEntry(habitId, date, () => ({ value: Math.max(0, round(value)) }));
 }
 
-export function adjustEntry(habitId: string, date: string, delta: number): Promise<Undo> {
-  return upsertEntry(habitId, date, (cur) => ({ value: Math.max(0, round((cur?.value ?? 0) + delta)) }));
+/** Az eddigi koppintások időpontjai (a régebbi, csak első időpontot tároló bejegyzéseknél abból). */
+export function entryTimes(e: Pick<HabitEntry, 'value' | 'time' | 'times'> | null | undefined): string[] {
+  if (!e || e.value <= 0) return [];
+  if (e.times?.length) return e.times;
+  return e.time ? [e.time] : [];
 }
 
-export function setEntry(habitId: string, date: string, value: number, note: string | null, extra: Partial<Pick<HabitEntry, 'time' | 'triggers' | 'skipReason'>> = {}): Promise<Undo> {
+/** Koppintás (+/−): pluszra az aktuális időpont hozzáadódik, mínuszra az utolsó törlődik. */
+export function adjustEntry(habitId: string, date: string, delta: number): Promise<Undo> {
+  return upsertEntry(habitId, date, (cur, now) => {
+    const value = Math.max(0, round((cur?.value ?? 0) + delta));
+    const times = [...entryTimes(cur)];
+    if (delta > 0 && now) times.push(now);
+    else if (delta < 0) times.pop();
+    if (value === 0) return { value };
+    return { value, times, time: times[0] ?? cur?.time ?? null };
+  });
+}
+
+export function setEntry(habitId: string, date: string, value: number, note: string | null, extra: Partial<Pick<HabitEntry, 'time' | 'times' | 'triggers' | 'skipReason'>> = {}): Promise<Undo> {
   return upsertEntry(habitId, date, () => ({ ...extra, value: Math.max(0, round(value)), note: note?.trim() ? note.trim() : null }));
 }
 

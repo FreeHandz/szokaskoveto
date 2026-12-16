@@ -28,6 +28,8 @@ export function EntryEditor({ habit, date, entry, onClose, focus = 'value' }: Pr
   const [value, setValue] = useState('');
   const [note, setNote] = useState('');
   const [time, setTime] = useState('');
+  /** Több koppintás időpontjai (ha vannak); ilyenkor egyenként törölhetők az egyetlen időpont mező helyett. */
+  const [tapTimes, setTapTimes] = useState<string[]>([]);
   const [triggers, setTriggers] = useState<string[]>([]);
   const [custom, setCustom] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -38,6 +40,7 @@ export function EntryEditor({ habit, date, entry, onClose, focus = 'value' }: Pr
     setValue(habit.type === 'duration' ? durationToInput(v) : habit.type === 'quantity' ? formatAmount(v) : String(v >= 1 ? 1 : 0));
     setNote(entry?.note ?? '');
     setTime(entry?.time ?? '');
+    setTapTimes(entry?.times && entry.times.length > 1 ? entry.times : []);
     setTriggers(entry?.triggers ?? []);
     setCustom('');
     setError(null);
@@ -61,6 +64,12 @@ export function EntryEditor({ habit, date, entry, onClose, focus = 'value' }: Pr
       return;
     }
     let t: string | null | undefined = undefined;
+    if (parsed > 0 && entry?.times && entry.times.length > 1) {
+      const undo = await setEntry(habit.id, date, parsed, note, { times: tapTimes, time: tapTimes[0] ?? null, ...(avoid ? { triggers } : {}) });
+      onClose();
+      toast.show(`${habit.name}: ${formatValue(habit, parsed)}`, { undo });
+      return;
+    }
     if (parsed > 0) {
       if (time.trim()) {
         const m = parseClockInput(time);
@@ -173,7 +182,21 @@ export function EntryEditor({ habit, date, entry, onClose, focus = 'value' }: Pr
           </fieldset>
         )}
 
-        {positive && (
+        {positive && entry?.times && entry.times.length > 1 && (
+          <div className="field-col">
+            <span>Időpontok ({tapTimes.length})</span>
+            <div className="chips">
+              {tapTimes.map((t, i) => (
+                <button type="button" key={`${t}-${i}`} className="chip" aria-label={`${t} törlése`} onClick={() => setTapTimes(tapTimes.filter((_, j) => j !== i))}>
+                  {t} ×
+                </button>
+              ))}
+              {tapTimes.length === 0 && <span className="muted small">nincs időpont</span>}
+            </div>
+          </div>
+        )}
+
+        {positive && !(entry?.times && entry.times.length > 1) && (
           <label className="field-col narrow-field">
             <span>Időpont</span>
             <input type="text" inputMode="numeric" autoComplete="off" placeholder="ÓÓ:PP" value={time} onChange={(e) => setTime(maskClock(e.target.value))} />

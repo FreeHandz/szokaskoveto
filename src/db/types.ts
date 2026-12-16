@@ -51,8 +51,10 @@ export interface HabitEntry extends BaseRecord {
   date: string;
   value: number;
   note: string | null;
-  /** A bejelölés időpontja (ÓÓ:PP). */
+  /** A bejelölés időpontja (ÓÓ:PP); több koppintásnál az első. */
   time?: string | null;
+  /** Többször jelölhető szokásnál (pl. kávé) minden koppintás időpontja, időrendben. */
+  times?: string[];
   /** Építendőnél: miért maradt ki. */
   skipReason?: string | null;
   /** Kerülendőnél: mi előzte meg. */

@@ -155,7 +155,12 @@ export function buildDailyTable(raw: RawData, from?: string): DailyTable {
   for (const h of raw.habits) {
     if (h.deletedAt || h.auto) continue;
     const timed = new Map<string, string>();
-    for (const e of raw.habitEntries) if (!e.deletedAt && e.habitId === h.id && e.value > 0 && e.time) timed.set(e.date, e.time);
+    // Több koppintásnál az utolsó számít (volt-e este is).
+    for (const e of raw.habitEntries) {
+      if (e.deletedAt || e.habitId !== h.id || e.value <= 0) continue;
+      const last = e.times?.length ? e.times[e.times.length - 1] : e.time;
+      if (last) timed.set(e.date, last);
+    }
     if (timed.size < 5) continue;
     const late = (t: string) => t >= LATE_FROM || t < '04:00';
     add(

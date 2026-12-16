@@ -1,3 +1,4 @@
+import { entryTimes } from '../../db/habits';
 import type { Habit, HabitEntry } from '../../db/types';
 import { parseHHmm } from '../../lib/day';
 
@@ -46,7 +47,7 @@ function Bars({ rows, total }: { rows: Array<[string, number]>; total: number })
 
 /** Mikor szokott történni, mi miatt marad ki, és mi előzi meg (kerülendőnél). */
 export function HabitPatterns({ habit, entries }: { habit: Habit; entries: HabitEntry[] }) {
-  const times = entries.filter((e) => e.value > 0 && e.time).map((e) => e.time!);
+  const times = entries.flatMap((e) => entryTimes(e));
   const skips = countBy(entries.filter((e) => e.value <= 0 && e.skipReason).map((e) => e.skipReason!));
   const triggers = countBy(entries.filter((e) => e.value > 0).flatMap((e) => e.triggers ?? []));
   const triggerDays = entries.filter((e) => e.value > 0 && e.triggers?.length).length;
