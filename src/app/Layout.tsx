@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
+import { RunningTimers } from '../features/habits/RunningTimers';
 import { BackupBanners } from '../features/settings/backups/BackupBanners';
 import { BackupIndicator } from '../features/settings/backups/BackupIndicator';
 import { formatDayLong } from '../lib/format';
@@ -67,7 +68,7 @@ export function Layout() {
         <header className="topbar">
           <DateSwitcher />
           <div className="topbar-right">
-            {/* A futó stopperek a 2. mérföldkőben kerülnek ide. */}
+            <RunningTimers />
             <BackupIndicator />
           </div>
         </header>

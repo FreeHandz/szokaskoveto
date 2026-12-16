@@ -23,7 +23,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const show = useCallback<ToastApi['show']>(
     (message, options = {}) => {
       const id = nextId.current++;
-      setItems((xs) => [...xs.slice(-2), { id, message, undo: options.undo, tone: options.tone }]);
+      // Mindig csak a legutóbbi üzenet látszik, hogy ne takarja el a listát.
+      setItems([{ id, message, undo: options.undo, tone: options.tone }]);
       setTimeout(() => dismiss(id), options.durationMs ?? (options.undo ? 5000 : 3500));
     },
     [dismiss],

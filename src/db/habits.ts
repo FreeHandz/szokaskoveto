@@ -1,0 +1,162 @@
+// Szokások, bejegyzések és stopperek adatelérése. Minden módosító függvény
+// egy visszavonó függvényt ad vissza (5 másodperces „Visszavonás” üzenethez).
+import { round } from '../features/habits/logic';
+import { getDb } from './db';
+import { baseFields, nowIso } from './repo';
+import type { Habit, HabitEntry, Timer } from './types';
+
+export type Undo = () => Promise<void>;
+
+export type HabitInput = Omit<Habit, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt' | 'order' | 'archivedAt'>;
+
+export const HABIT_COLORS = ['#2f6f5e', '#3a6ea5', '#8a5a9e', '#b0603a', '#a3842a', '#4d8a8a', '#a14a5f', '#5f6b7a'];
+
+export function defaultHabitInput(): HabitInput {
+  return {
+    name: '',
+    type: 'binary',
+    polarity: 'build',
+    unit: null,
+    step: null,
+    target: null,
+    targetPeriod: 'day',
+    schedule: { kind: 'daily' },
+    timeOfDay: 'anytime',
+    color: HABIT_COLORS[0],
+    icon: null,
+    auto: null,
+  };
+}
+
+export async function createHabit(input: HabitInput): Promise<Habit> {
+  const db = getDb();
+  return db.transaction('rw', db.habits, async () => {
+    const last = await db.habits.orderBy('order').last();
+    const habit: Habit = { ...baseFields(), ...input, order: (last?.order ?? -1) + 1, archivedAt: null };
+    await db.habits.add(habit);
+    return habit;
+  });
+}
+
+export async function updateHabit(id: string, patch: Partial<HabitInput>): Promise<Undo> {
+  const db = getDb();
+  const before = await db.habits.get(id);
+  await db.habits.update(id, { ...patch, updatedAt: nowIso() });
+  return async () => {
+    if (before) await db.habits.put({ ...before, updatedAt: nowIso() });
+  };
+}
+
+export async function setHabitArchived(id: string, archived: boolean): Promise<Undo> {
+  const db = getDb();
+  const now = nowIso();
+  await db.habits.update(id, { archivedAt: archived ? now : null, updatedAt: now });
+  return async () => {
+    await db.habits.update(id, { archivedAt: archived ? null : now, updatedAt: nowIso() });
+  };
+}
+
+/** Új sorrend a megadott azonosítók szerint. */
+export async function reorderHabits(ids: string[]): Promise<void> {
+  const db = getDb();
+  const now = nowIso();
+  await db.transaction('rw', db.habits, async () => {
+    for (let i = 0; i < ids.length; i++) {
+      const h = await db.habits.get(ids[i]);
+      if (h && h.order !== i) await db.habits.update(ids[i], { order: i, updatedAt: now });
+    }
+  });
+}
+
+// ---- Bejegyzések ----
+
+function findEntry(habitId: string, date: string) {
+  return getDb().habitEntries.where('[habitId+date]').equals([habitId, date]).first();
+}
+
+/** Egy bejegyzés visszaállítása a korábbi állapotára (vagy kukába, ha nem létezett). */
+function restoreEntry(prev: HabitEntry | null, createdId: string): Undo {
+  return async () => {
+    const db = getDb();
+    if (prev) await db.habitEntries.put({ ...prev, updatedAt: nowIso() });
+    else await db.habitEntries.update(createdId, { deletedAt: nowIso(), updatedAt: nowIso() });
+  };
+}
+
+async function upsertEntry(habitId: string, date: string, change: (cur: HabitEntry | null) => Partial<HabitEntry>): Promise<Undo> {
+  const db = getDb();
+  return db.transaction('rw', db.habitEntries, async () => {
+    const existing = (await findEntry(habitId, date)) ?? null;
+    const live = existing && !existing.deletedAt ? existing : null;
+    const patch = change(live);
+    if (existing) {
+      const next: HabitEntry = {
+        ...existing,
+        ...(live ? {} : { value: 0, note: null }),
+        ...patch,
+        deletedAt: null,
+        updatedAt: nowIso(),
+      };
+      await db.habitEntries.put(next);
+      return restoreEntry(existing, existing.id);
+    }
+    const created: HabitEntry = { ...baseFields(), habitId, date, value: 0, note: null, ...patch };
+    await db.habitEntries.add(created);
+    return restoreEntry(null, created.id);
+  });
+}
+
+export function setEntryValue(habitId: string, date: string, value: number): Promise<Undo> {
+  return upsertEntry(habitId, date, () => ({ value: Math.max(0, round(value)) }));
+}
+
+export function adjustEntry(habitId: string, date: string, delta: number): Promise<Undo> {
+  return upsertEntry(habitId, date, (cur) => ({ value: Math.max(0, round((cur?.value ?? 0) + delta)) }));
+}
+
+export function setEntry(habitId: string, date: string, value: number, note: string | null): Promise<Undo> {
+  return upsertEntry(habitId, date, () => ({ value: Math.max(0, round(value)), note: note?.trim() ? note.trim() : null }));
+}
+
+// ---- Stopperek ----
+
+export async function startTimer(habitId: string, date: string, now = new Date()): Promise<Undo> {
+  const db = getDb();
+  const timer = await db.transaction('rw', db.timers, async () => {
+    const running = await db.timers.where('habitId').equals(habitId).filter((t) => !t.deletedAt).first();
+    if (running) return null;
+    const t: Timer = { ...baseFields(now.toISOString()), habitId, date, startedAt: now.toISOString() };
+    await db.timers.add(t);
+    return t;
+  });
+  return async () => {
+    if (timer) await db.timers.delete(timer.id);
+  };
+}
+
+/** Leállítás: az eltelt idő hozzáadódik a stopper napjának értékéhez, a stopper törlődik. */
+export async function stopTimer(timerId: string, now = new Date()): Promise<{ undo: Undo; seconds: number }> {
+  const db = getDb();
+  return db.transaction('rw', db.timers, db.habitEntries, async () => {
+    const timer = await db.timers.get(timerId);
+    if (!timer) return { undo: async () => undefined, seconds: 0 };
+    const seconds = Math.max(0, Math.round((now.getTime() - Date.parse(timer.startedAt)) / 1000));
+    const undoEntry = await adjustEntry(timer.habitId, timer.date, seconds);
+    await db.timers.delete(timer.id);
+    const undo: Undo = async () => {
+      await undoEntry();
+      await db.timers.put({ ...timer, updatedAt: nowIso() });
+    };
+    return { undo, seconds };
+  });
+}
+
+/** Stopper elvetése (az eltelt idő nem adódik hozzá). */
+export async function discardTimer(timerId: string): Promise<Undo> {
+  const db = getDb();
+  const timer = await db.timers.get(timerId);
+  await db.timers.delete(timerId);
+  return async () => {
+    if (timer) await db.timers.put(timer);
+  };
+}

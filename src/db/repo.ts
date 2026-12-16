@@ -94,7 +94,8 @@ function labelOf(row: Row): string {
 export async function listTrash(): Promise<TrashItem[]> {
   const db = getDb();
   const items: TrashItem[] = [];
-  for (const table of DATA_TABLES) {
+  // A bejegyzéseket és stoppereket csak a visszavonás teszi kukába; ezek nem önálló elemek.
+  for (const table of DATA_TABLES.filter((t) => t !== 'habitEntries' && t !== 'timers')) {
     const rows = (await db.table(table).where('deletedAt').above('').toArray()) as Row[];
     for (const row of rows) {
       items.push({

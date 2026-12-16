@@ -7,8 +7,8 @@ Offline-first személyes webapp: szokáskövető esti naplóval, TODO lista és 
 | Mérföldkő | Tartalom | Állapot |
 |---|---|---|
 | 1. Alapok és mentés | projektváz, Dexie-séma és migrációk, navigáció, nap határa, tartós tárhely, pillanatképek, mappába mentés, export/import, visszaállítás, mentésjelző, Kuka | kész |
-| 2. Szokások | | következik |
-| 3. Napló és egészségadatok | | |
+| 2. Szokások | felvétel és szerkesztés, bejelölés mindhárom típussal, stopper (fejlécben is), kerülendő szokások, ütemezés, pótlás, visszavonás, részletes nézet hőtérképpel, sorozattal és statisztikával, szokásjavaslatok | kész |
+| 3. Napló és egészségadatok | | következik |
 | 4. TODO | | |
 | 5. Elemzés | | |
 | 6. Garmin-import | | |
@@ -43,11 +43,12 @@ A mappába mentés kézi ellenőrzése: [docs/KEZI-TESZTEK.md](docs/KEZI-TESZTEK
 
 ## Szerkezet
 
+- `src/db/habits.ts` – szokások, bejegyzések és stopperek; minden módosítás visszavonó függvényt ad.
 - `src/db/` – Dexie-séma (`schema.ts`, számozott verziók), megnyitás migráció előtti pillanatképpel (`db.ts`), adatelérés (`repo.ts`), alapadatok (`defaults.ts`). A UI csak ezeken keresztül ír.
 - `src/backup/` – mentésfájl formátuma és SHA-256 (`format.ts`), Zod-ellenőrzés (`validate.ts`), pillanatképek (`snapshots.ts`), import/visszaállítás (`restore.ts`), mappa (`folder.ts`), automatikus mentés (`autosave.ts`), export (`export.ts`).
 - `src/lib/` – nap határa és dátumok (`day.ts`, Europe/Budapest), formázás, tartós tárhely.
 - `src/app/` – indítás, útvonalak, elrendezés, dátumváltó.
-- `src/features/` – modulonként a felület (most: beállítások, mentések, kuka, első indítás).
+- `src/features/` – modulonként a felület: `habits/` (logika a `logic.ts`-ben, UI nélkül tesztelve), `today/`, `settings/`, `onboarding/`.
 - `tests/unit/`, `tests/e2e/` – tesztek.
 
 ## Adatbiztonság röviden

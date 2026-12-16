@@ -6,11 +6,12 @@ import type { ParseResult } from '../../backup/validate';
 import { getDb } from '../../db/db';
 import { seedDefaults } from '../../db/defaults';
 import { setSetting } from '../../db/repo';
+import { SuggestionPicker } from '../habits/SuggestionPicker';
 import { BackupPreviewView } from '../settings/backups/BackupPreviewView';
 
-type Step = 'welcome' | 'folder' | 'restore';
+type Step = 'welcome' | 'folder' | 'restore' | 'habits';
 
-/** Első indítás: üdvözlés → mentési mappa → korábbi mentés visszaállítása, ha van. */
+/** Első indítás: üdvözlés → mentési mappa → korábbi mentés visszaállítása, ha van → szokásjavaslatok. */
 export function Onboarding({ onDone }: { onDone: () => void }) {
   const [step, setStep] = useState<Step>('welcome');
   const [found, setFound] = useState<ParseResult | null>(null);
@@ -19,9 +20,17 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const supported = isFolderBackupSupported();
 
   const finish = async (restored: boolean) => {
+    if (!restored) {
+      await seedDefaults();
+      setStep('habits');
+      return;
+    }
+    await complete();
+  };
+
+  const complete = async () => {
     setBusy(true);
     try {
-      if (!restored) await seedDefaults();
       await setSetting('onboardingDone', true);
       await autoSaver.flush();
       onDone();
@@ -132,6 +141,14 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                 </button>
               </>
             )}
+          </>
+        )}
+
+        {step === 'habits' && (
+          <>
+            <h1>Szokások</h1>
+            <p>Válassz néhányat a javaslatok közül – egy koppintással kijelölheted őket. Később bármikor felvehetsz sajátot is.</p>
+            <SuggestionPicker onDone={() => complete()} doneLabel="Felvétel és kezdés" skipLabel="Most nem, majd később" />
           </>
         )}
 

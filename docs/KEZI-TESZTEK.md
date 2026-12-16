@@ -55,5 +55,6 @@ Az automatikusan ellenőrzött pontok a táblázat végén.
 | Jelentősen kisebb adatbázis nem írja felül a latest.json-t | `folder.test.ts` › „biztonsági fék…” + kézi 4. pont |
 | Export → üres adatbázis → import után rekordról rekordra azonos | `backup.test.ts` › „körkörös teszt”, `foundation.spec.ts` |
 | Minden sémamigrációt teszt ellenőriz | `migrations.test.ts` |
-| A módosítás újratöltés után is megvan | `foundation.spec.ts` (a szokásbejelölésre a 2. mérföldkőben bővül) |
-| Futó stopper újratöltés után helyes idővel fut tovább | 2. mérföldkő |
+| Egy szokás bejelölése után azonnali újratöltéskor a bejelölés megvan | `habits.spec.ts` › „igen/nem szokás…” |
+| Futó stopper újratöltés után helyes idővel fut tovább | `habits.spec.ts` › „futó stopper…”, `habitsDb.test.ts` |
+| Igen/nem bejelölés 1 koppintás, 1 mp-en belül | `habits.spec.ts` |

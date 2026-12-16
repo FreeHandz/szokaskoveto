@@ -1,0 +1,97 @@
+import Dexie from 'dexie';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { useEffect, useState } from 'react';
+import { getDb } from '../../db/db';
+import type { Habit, HabitEntry, Timer } from '../../db/types';
+import { startOfWeek } from '../../lib/day';
+import type { ValueMap } from './logic';
+
+export interface HabitDayData {
+  habits: Habit[];
+  /** habitId → (dátum → érték) a kiválasztott nap hetére (hétfőtől a napig). */
+  weekValues: Map<string, ValueMap>;
+  /** habitId → a kiválasztott napi bejegyzés. */
+  entries: Map<string, HabitEntry>;
+  /** Kerülendő szokásoknál: az utolsó előfordulás a kiválasztott napig. */
+  lastOccurrence: Map<string, string>;
+  timers: Timer[];
+}
+
+export async function activeHabits(): Promise<Habit[]> {
+  const all = await getDb().habits.orderBy('order').toArray();
+  return all.filter((h) => !h.deletedAt && !h.archivedAt);
+}
+
+export function useHabitDay(date: string): HabitDayData | undefined {
+  return useLiveQuery(async () => {
+    const db = getDb();
+    const habits = await activeHabits();
+    const rows = await db.habitEntries.where('date').between(startOfWeek(date), date, true, true).toArray();
+    const weekValues = new Map<string, ValueMap>();
+    const entries = new Map<string, HabitEntry>();
+    for (const e of rows) {
+      if (e.deletedAt) continue;
+      if (!weekValues.has(e.habitId)) weekValues.set(e.habitId, new Map());
+      weekValues.get(e.habitId)!.set(e.date, e.value);
+      if (e.date === date) entries.set(e.habitId, e);
+    }
+    const lastOccurrence = new Map<string, string>();
+    for (const h of habits.filter((x) => x.polarity === 'avoid')) {
+      const last = await db.habitEntries
+        .where('[habitId+date]')
+        .between([h.id, Dexie.minKey], [h.id, date], true, true)
+        .reverse()
+        .filter((e) => !e.deletedAt && e.value > 0)
+        .first();
+      if (last) lastOccurrence.set(h.id, last.date);
+    }
+    const timers = (await db.timers.toArray()).filter((t) => !t.deletedAt);
+    return { habits, weekValues, entries, lastOccurrence, timers };
+  }, [date]);
+}
+
+export function useRunningTimers(): { timers: Timer[]; habits: Map<string, Habit> } {
+  return (
+    useLiveQuery(async () => {
+      const db = getDb();
+      const timers = (await db.timers.orderBy('id').toArray()).filter((t) => !t.deletedAt);
+      const habits = new Map<string, Habit>();
+      for (const t of timers) {
+        const h = await db.habits.get(t.habitId);
+        if (h) habits.set(h.id, h);
+      }
+      return { timers: timers.sort((a, b) => a.startedAt.localeCompare(b.startedAt)), habits };
+    }) ?? { timers: [], habits: new Map() }
+  );
+}
+
+/** Másodpercenként újrarajzol, amíg `active` igaz (futó stopperekhez). */
+export function useTick(active: boolean): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!active) return;
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [active]);
+  return now;
+}
+
+/** Egy szokás összes élő bejegyzése (részletes nézethez). */
+export function useHabitHistory(habitId: string | undefined) {
+  return useLiveQuery(async () => {
+    if (!habitId) return null;
+    const db = getDb();
+    const habit = await db.habits.get(habitId);
+    if (!habit) return null;
+    const rows = await db.habitEntries.where('habitId').equals(habitId).toArray();
+    const values: ValueMap = new Map();
+    const notes = new Map<string, string>();
+    for (const e of rows) {
+      if (e.deletedAt) continue;
+      values.set(e.date, e.value);
+      if (e.note) notes.set(e.date, e.note);
+    }
+    return { habit, values, notes };
+  }, [habitId]);
+}

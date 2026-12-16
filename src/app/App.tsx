@@ -3,7 +3,11 @@ import { useEffect } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { getDb } from '../db/db';
 import { Onboarding } from '../features/onboarding/Onboarding';
-import { InsightsPage, JournalPage, TodayPage, TodoPage } from '../features/placeholders';
+import { HabitDetailPage } from '../features/habits/HabitDetailPage';
+import { HabitFormPage } from '../features/habits/HabitFormPage';
+import { HabitsManagePage } from '../features/habits/HabitsManagePage';
+import { InsightsPage, JournalPage, TodoPage } from '../features/placeholders';
+import { TodayPage } from '../features/today/TodayPage';
 import { BackupsPage } from '../features/settings/backups/BackupsPage';
 import { SettingsPage, type ThemeSetting } from '../features/settings/SettingsPage';
 import { TrashPage } from '../features/settings/TrashPage';
@@ -46,6 +50,10 @@ export function App() {
                 <Route path="beallitasok" element={<SettingsPage />} />
                 <Route path="beallitasok/mentesek" element={<BackupsPage />} />
                 <Route path="beallitasok/kuka" element={<TrashPage />} />
+                <Route path="beallitasok/szokasok" element={<HabitsManagePage />} />
+                <Route path="szokas/uj" element={<HabitFormPage />} />
+                <Route path="szokas/:id" element={<HabitDetailPage />} />
+                <Route path="szokas/:id/szerkesztes" element={<HabitFormPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Route>
             </Routes>

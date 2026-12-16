@@ -15,7 +15,6 @@ import { describeStatus } from './backups/BackupIndicator';
 export type ThemeSetting = 'system' | 'light' | 'dark';
 
 const UPCOMING = [
-  ['Szokások kezelése', '2. mérföldkő'],
   ['Skálák és címkék', '3. mérföldkő'],
   ['Emlékeztetők', '3. mérföldkő'],
   ['Elemzési küszöbök', '5. mérföldkő'],
@@ -64,6 +63,14 @@ export function SettingsPage() {
             <span className="muted small">
               <span className={`dot level-${indicatorLevel(status)}`} aria-hidden="true" /> {describeStatus(status)}
             </span>
+          </span>
+          <Icon name="chevron" className="chev" />
+        </Link>
+        <Link to="/beallitasok/szokasok" className="settings-link">
+          <Icon name="today" />
+          <span>
+            <strong>Szokások</strong>
+            <span className="muted small">Felvétel, szerkesztés, sorrend, archiválás</span>
           </span>
           <Icon name="chevron" className="chev" />
         </Link>

@@ -1,13 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
-async function finishOnboarding(page: Page) {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Kezdjük' }).click();
-  // Edge-ben van mappaválasztó; a natív ablakot a teszt nem kezeli, ezért kihagyja.
-  const skip = page.getByRole('button', { name: /Most kihagyom|Rendben/ });
-  await skip.click();
-  await expect(page.getByRole('heading', { name: 'Ma', level: 1 })).toBeVisible();
-}
+import { finishOnboarding } from './util';
 
 test('első indítás, navigáció és mentésjelző', async ({ page }) => {
   await finishOnboarding(page);
