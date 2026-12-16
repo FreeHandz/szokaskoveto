@@ -1,3 +1,4 @@
+import { InstallHint } from './InstallHint';
 import { formatAgo } from '../../lib/format';
 import { EMPTY_STATUS, type SyncConfig, type SyncStatus } from '../../sync/controller';
 import { useEffect, useState } from 'react';
@@ -52,6 +53,8 @@ export function SettingsPage() {
       <div className="page-header">
         <h1>Beállítások</h1>
       </div>
+
+      <InstallHint />
 
       <nav className="card settings-links" aria-label="Beállítások">
         <Link to="/beallitasok/mentesek" className="settings-link">

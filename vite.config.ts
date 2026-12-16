@@ -14,6 +14,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
+      workbox: { importScripts: ['sw-notify.js'] },
       manifest: {
         name: 'Szokáskövető',
         short_name: 'Szokások',

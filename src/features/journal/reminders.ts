@@ -10,6 +10,23 @@ export function notificationsSupported(): boolean {
 }
 
 /**
+ * Értesítés megjelenítése. Ha van service worker, azon keresztül: iPhone-on (főképernyőre telepítve,
+ * iOS 16.4+) és Androidon csak így működik; a `new Notification()` ott nem érhető el.
+ */
+async function showNotification(title: string, body: string, tag: string, hash: string) {
+  const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration().catch(() => undefined) : undefined;
+  if (reg) {
+    await reg.showNotification(title, { body, icon: './icon-192.png', badge: './icon-192.png', tag, data: { hash } });
+    return;
+  }
+  const n = new Notification(title, { body, icon: './icon-192.png', tag });
+  n.onclick = () => {
+    window.focus();
+    location.hash = hash;
+  };
+}
+
+/**
  * Böngészőértesítés az esti és reggeli időpontban, ha az app nyitva van és a bejegyzés még nincs kitöltve.
  * Naponta egyszer szól (a localState-ben jegyzi meg).
  */
@@ -34,11 +51,7 @@ export function useReminderNotifications() {
       const metrics = await activeMetrics(kind);
       if (ratedCount(metrics, entry?.deletedAt ? undefined : entry) === metrics.length) return;
       await setLocal(key, date);
-      const n = new Notification(title, { body, icon: './icon-192.png', tag: key });
-      n.onclick = () => {
-        window.focus();
-        location.hash = kind === 'evening' ? '#/naplo/esti' : '#/';
-      };
+      await showNotification(title, body, key, kind === 'evening' ? '#/naplo/esti' : '#/');
     };
     void check('evening', evening, 'Esti napló', 'Kb. egy perc: hogy telt a nap?');
     void check('morning', morning, 'Reggeli check-in', 'Hogy aludtál?');

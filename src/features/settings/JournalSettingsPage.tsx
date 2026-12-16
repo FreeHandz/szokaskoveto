@@ -1,3 +1,4 @@
+import { isIOS, isStandalone } from '../../lib/platform';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -403,7 +404,11 @@ export function RemindersSection({ embedded = false }: { embedded?: boolean }) {
           <span>Böngészőértesítés a beállított időpontokban (csak amíg az app nyitva van)</span>
         </label>
       ) : (
-        <p className="muted small">Ez a böngésző nem támogatja az értesítéseket.</p>
+        <p className="muted small">
+          {isIOS() && !isStandalone()
+            ? 'iPhone-on az értesítéshez tedd ki az appot a főképernyőre (Safari → Megosztás → Hozzáadás a Főképernyőhöz), és onnan nyisd meg.'
+            : 'Ez a böngésző nem támogatja az értesítéseket.'}
+        </p>
       )}
     </>
   );

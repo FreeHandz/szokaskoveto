@@ -77,3 +77,21 @@ test('szinkron: alapból Google-fiók, bejelentkező gombbal', async ({ page }) 
   await expect(page.getByRole('button', { name: 'Bejelentkezés Google-lel' })).toBeEnabled();
   await expect(page.getByLabel('Tároló')).toHaveCount(0);
 });
+
+test.describe('iPhone Safariban', () => {
+  test.use({
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+    viewport: { width: 390, height: 844 },
+  });
+  test('telepítési útmutató a Beállításokban, elrejthető', async ({ page }) => {
+    await finishOnboarding(page);
+    await page.goto('/#/beallitasok');
+    const hint = page.getByRole('region', { name: 'Telepítés iPhone-ra' });
+    await expect(hint.getByText('Hozzáadás a Főképernyőhöz')).toBeVisible();
+    await hint.getByRole('button', { name: 'Elrejtés' }).click();
+    await expect(hint).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Beállítások' })).toBeVisible();
+    await expect(hint).toHaveCount(0);
+  });
+});
