@@ -58,3 +58,10 @@ Az automatikusan ellenőrzött pontok a táblázat végén.
 | Egy szokás bejelölése után azonnali újratöltéskor a bejelölés megvan | `habits.spec.ts` › „igen/nem szokás…” |
 | Futó stopper újratöltés után helyes idővel fut tovább | `habits.spec.ts` › „futó stopper…”, `habitsDb.test.ts` |
 | Igen/nem bejelölés 1 koppintás, 1 mp-en belül | `habits.spec.ts` |
+| Az esti napló telefonon görgetés nélkül kitölthető 6 skálával | `journal.spec.ts` › „…görgetés nélkül…” (375×812, a mentésre figyelmeztető sáv nélkül) + kézi 5. pont |
+
+## 5. Esti napló valódi telefonon
+
+1. Nyisd meg az appot a telefonon (pl. `npm run preview -- --host`, majd a gép IP-címe és az 5181-es port).
+2. Este, vagy a `J` billentyűvel / a Ma képernyő kártyájával nyisd meg az esti naplót.
+3. Elvárt: mind a 6 skála, a címkék, a szövegmező és a „Kész” gomb görgetés nélkül látszik. Ha fent látszik a sárga „nincs külső mentés” sáv, az külön sor; beállított mentési mappánál nem jelenik meg.

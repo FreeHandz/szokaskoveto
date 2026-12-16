@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useReminderNotifications } from '../features/journal/reminders';
 import { RunningTimers } from '../features/habits/RunningTimers';
 import { BackupBanners } from '../features/settings/backups/BackupBanners';
 import { BackupIndicator } from '../features/settings/backups/BackupIndicator';
@@ -35,6 +36,8 @@ function DateSwitcher() {
 
 export function Layout() {
   const { prevDay, nextDay, goToday } = useDate();
+  const navigate = useNavigate();
+  useReminderNotifications();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -43,12 +46,13 @@ export function Layout() {
       if (e.key === 'ArrowLeft') prevDay();
       else if (e.key === 'ArrowRight') nextDay();
       else if (e.key === 't' || e.key === 'T') goToday();
+      else if (e.key === 'j' || e.key === 'J') navigate('/naplo/esti');
       else return;
       e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [prevDay, nextDay, goToday]);
+  }, [prevDay, nextDay, goToday, navigate]);
 
   return (
     <div className="app">

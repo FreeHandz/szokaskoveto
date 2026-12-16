@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { PageHeader } from '../../app/PageHeader';
 import { getDb } from '../../db/db';
 import { createHabit, defaultHabitInput, HABIT_COLORS, setHabitArchived, updateHabit, type HabitInput } from '../../db/habits';
@@ -34,6 +34,8 @@ export function HabitFormPage() {
   }, [existing, loaded]);
 
   if (id && existing === undefined) return null;
+  // Az automatikus szokások beállításai a Napló beállításai között vannak.
+  if (existing?.auto) return <Navigate to="/beallitasok/naplo" replace />;
   if (id && existing === null) return <p className="card empty">A szokás nem található.</p>;
 
   const set = <K extends keyof HabitInput>(key: K, value: HabitInput[K]) => setForm((f) => ({ ...f, [key]: value }));

@@ -15,8 +15,6 @@ import { describeStatus } from './backups/BackupIndicator';
 export type ThemeSetting = 'system' | 'light' | 'dark';
 
 const UPCOMING = [
-  ['Skálák és címkék', '3. mérföldkő'],
-  ['Emlékeztetők', '3. mérföldkő'],
   ['Elemzési küszöbök', '5. mérföldkő'],
   ['Garmin-mezők és CSV-import', '6. mérföldkő'],
 ] as const;
@@ -71,6 +69,14 @@ export function SettingsPage() {
           <span>
             <strong>Szokások</strong>
             <span className="muted small">Felvétel, szerkesztés, sorrend, archiválás</span>
+          </span>
+          <Icon name="chevron" className="chev" />
+        </Link>
+        <Link to="/beallitasok/naplo" className="settings-link">
+          <Icon name="journal" />
+          <span>
+            <strong>Napló és egészségadatok</strong>
+            <span className="muted small">Skálák, címkék, automatikus szokások, Garmin-mezők, emlékeztetők</span>
           </span>
           <Icon name="chevron" className="chev" />
         </Link>

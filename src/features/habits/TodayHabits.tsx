@@ -5,7 +5,7 @@ import type { Habit, TimeOfDay } from '../../db/types';
 import { logicalDate } from '../../lib/day';
 import { useToast } from '../../ui/Toast';
 import { EntryEditor } from './EntryEditor';
-import { HabitCard } from './HabitCard';
+import { AutoHabitCard, HabitCard } from './HabitCard';
 import { goalReached, isDueOn, TIME_OF_DAY_LABELS, weekStats } from './logic';
 import { SuggestionPicker } from './SuggestionPicker';
 import { useHabitDay, useTick } from './useHabitData';
@@ -45,13 +45,19 @@ export function TodayHabits() {
     const values = data.weekValues.get(h.id) ?? new Map<string, number>();
     const entry = data.entries.get(h.id);
     const week = weekStats(h, values, selectedDate);
-    return { h, entry, week, due: isDueOn(h, selectedDate, entry?.value, week) };
+    // Automatikus szokásnál a számolt érték számít; ha még nincs adat, nem számoljuk bele a „kész” arányba.
+    const value = h.auto ? values.get(selectedDate) : entry?.value;
+    return { h, entry, week, value, due: isDueOn(h, selectedDate, value, week) };
   });
   const due = info.filter((x) => x.due);
   const other = info.filter((x) => !x.due);
-  const doneCount = due.filter((x) => goalReached(x.h, x.entry?.value, x.week)).length;
+  const counted = due.filter((x) => !x.h.auto || x.value !== undefined);
+  const doneCount = counted.filter((x) => goalReached(x.h, x.value, x.week)).length;
 
-  const card = (x: (typeof info)[number]) => (
+  const card = (x: (typeof info)[number]) =>
+    x.h.auto ? (
+      <AutoHabitCard key={x.h.id} habit={x.h} date={selectedDate} value={x.week.values?.get(selectedDate)} records={data.records} />
+    ) : (
     <HabitCard
       key={x.h.id}
       habit={x.h}
@@ -72,7 +78,7 @@ export function TodayHabits() {
       <div className="section-head">
         <h2>Szokások</h2>
         <span className="muted small" aria-live="polite">
-          {doneCount} / {due.length} kész
+          {doneCount} / {counted.length} kész
         </span>
       </div>
       {GROUPS.map((g) => {

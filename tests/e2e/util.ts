@@ -8,9 +8,10 @@ export async function finishOnboarding(page: Page, habits: string[] = []) {
   await page.getByRole('button', { name: /Most kihagyom|Rendben/ }).click();
   if (habits.length) {
     for (const h of habits) await page.getByRole('button', { name: new RegExp(h) }).click();
-    await page.getByRole('button', { name: /Felvétel és kezdés/ }).click();
+    await page.getByRole('button', { name: /Felvétel és tovább/ }).click();
   } else {
     await page.getByRole('button', { name: 'Most nem, majd később' }).click();
   }
+  await page.getByRole('button', { name: 'Kezdés', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Ma', level: 1 })).toBeVisible();
 }

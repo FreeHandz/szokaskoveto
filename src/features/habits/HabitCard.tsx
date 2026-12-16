@@ -4,6 +4,7 @@ import { daysBetween } from '../../lib/day';
 import { formatDayLong } from '../../lib/format';
 import { useLongPress } from '../../ui/useLongPress';
 import { useToast } from '../../ui/Toast';
+import { autoExplain, type SleepRecord } from './auto';
 import {
   didIt,
   formatAmount,
@@ -181,5 +182,35 @@ function MoreButton({ habit, onEdit }: { habit: Habit; onEdit: (f: 'value' | 'no
     <button className="more-btn" onClick={() => onEdit('note')} aria-label={`${habit.name}: megjegyzés, pontos érték, részletek`} title="Megjegyzés, részletek">
       ⋯
     </button>
+  );
+}
+
+/** Automatikusan számolt szokás: csak kijelzés, nem bejelölhető. */
+export function AutoHabitCard({ habit, date, value, records }: { habit: Habit; date: string; value: number | undefined; records: Map<string, SleepRecord> }) {
+  const style = { '--habit-color': habit.color } as React.CSSProperties;
+  return (
+    <li className={`habit-card is-auto ${value === 1 ? 'is-done' : ''}`} style={style}>
+      <div className="habit-row">
+        <span className="habit-main">
+          <span className="habit-icon" aria-hidden="true">
+            {habit.icon ?? ''}
+          </span>
+          <span className="habit-text">
+            <span className="habit-name">{habit.name}</span>
+            <span className="habit-sub">Automatikus · {autoExplain(habit, records, date)}</span>
+          </span>
+        </span>
+        <span
+          className={`check ${value === 1 ? 'checked' : ''}`}
+          role="img"
+          aria-label={value === undefined ? 'nincs adat' : value === 1 ? 'teljesült' : 'nem teljesült'}
+        >
+          {value === undefined ? '–' : value === 1 ? '✓' : '✕'}
+        </span>
+      </div>
+      <a className="more-btn" href={`#/szokas/${habit.id}`} aria-label={`${habit.name}: részletek`}>
+        ⋯
+      </a>
+    </li>
   );
 }

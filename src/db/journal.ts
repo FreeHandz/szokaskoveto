@@ -1,0 +1,109 @@
+// Napló (esti és reggeli bejegyzés), skálák, címkék és egészségadatok adatelérése.
+// Minden érintés azonnal ment; nincs külön „Mentés” gomb.
+import type { HealthField } from '../features/health/fields';
+import { getDb } from './db';
+import { baseFields, nowIso } from './repo';
+import type { HealthDaily, HealthSource, JournalEntry, JournalKind, JournalMetric, Tag } from './types';
+
+function findEntry(date: string, kind: JournalKind) {
+  return getDb().journalEntries.where('[date+kind]').equals([date, kind]).first();
+}
+
+/** Bejegyzés módosítása (ha nincs, létrehozza; ha kukában van, feléleszti). */
+async function upsertJournal(date: string, kind: JournalKind, change: (cur: JournalEntry) => Partial<JournalEntry>): Promise<JournalEntry> {
+  const db = getDb();
+  return db.transaction('rw', db.journalEntries, async () => {
+    const existing = await findEntry(date, kind);
+    const empty: JournalEntry = { ...baseFields(), date, kind, ratings: {}, tagIds: [], text: '', bedTime: null, wakeTime: null };
+    const cur: JournalEntry = existing ? (existing.deletedAt ? { ...empty, id: existing.id, createdAt: existing.createdAt } : existing) : empty;
+    const next: JournalEntry = { ...cur, ...change(cur), deletedAt: null, updatedAt: nowIso() };
+    await db.journalEntries.put(next);
+    return next;
+  });
+}
+
+/** Skálaérték; a már kiválasztott érték újbóli koppintása törli. */
+export function setRating(date: string, kind: JournalKind, metricId: string, value: number | null) {
+  return upsertJournal(date, kind, (cur) => {
+    const ratings = { ...cur.ratings };
+    if (value === null || ratings[metricId] === value) delete ratings[metricId];
+    else ratings[metricId] = value;
+    return { ratings };
+  });
+}
+
+export function toggleTag(date: string, tagId: string) {
+  return upsertJournal(date, 'evening', (cur) => ({
+    tagIds: cur.tagIds.includes(tagId) ? cur.tagIds.filter((t) => t !== tagId) : [...cur.tagIds, tagId],
+  }));
+}
+
+export function setJournalText(date: string, kind: JournalKind, text: string) {
+  return upsertJournal(date, kind, () => ({ text }));
+}
+
+export function setSleepTimes(date: string, patch: { bedTime?: string | null; wakeTime?: string | null }) {
+  return upsertJournal(date, 'morning', () => patch);
+}
+
+// ---- Skálák és címkék ----
+
+export async function createMetric(input: Pick<JournalMetric, 'name' | 'kind' | 'lowLabel' | 'highLabel' | 'invert'>): Promise<JournalMetric> {
+  const db = getDb();
+  return db.transaction('rw', db.journalMetrics, async () => {
+    const all = await db.journalMetrics.toArray();
+    const order = Math.max(-1, ...all.map((m) => m.order)) + 1;
+    const m: JournalMetric = { ...baseFields(), ...input, min: 1, max: 5, order, archivedAt: null };
+    await db.journalMetrics.add(m);
+    return m;
+  });
+}
+
+export async function updateMetric(id: string, patch: Partial<Pick<JournalMetric, 'name' | 'lowLabel' | 'highLabel' | 'invert' | 'archivedAt' | 'order'>>) {
+  await getDb().journalMetrics.update(id, { ...patch, updatedAt: nowIso() });
+}
+
+export async function createTag(name: string, group: string): Promise<Tag> {
+  const db = getDb();
+  const existing = (await db.tags.toArray()).find((t) => !t.deletedAt && t.name.toLowerCase() === name.trim().toLowerCase());
+  if (existing) {
+    if (existing.archivedAt) await updateTag(existing.id, { archivedAt: null });
+    return existing;
+  }
+  const t: Tag = { ...baseFields(), name: name.trim(), group: group.trim() || 'Egyéb', archivedAt: null };
+  await db.tags.add(t);
+  return t;
+}
+
+export async function updateTag(id: string, patch: Partial<Pick<Tag, 'name' | 'group' | 'archivedAt'>>) {
+  await getDb().tags.update(id, { ...patch, updatedAt: nowIso() });
+}
+
+// ---- Egészségadatok ----
+
+/** Egy mező kézi beállítása (null = törlés). A forrás mezőnként „manual” lesz. */
+export async function setHealthField(date: string, field: HealthField, value: number | string | null, source: HealthSource = 'manual') {
+  const db = getDb();
+  await db.transaction('rw', db.healthDaily, async () => {
+    const existing = await db.healthDaily.where('date').equals(date).first();
+    const empty: HealthDaily = {
+      ...baseFields(),
+      date,
+      sleepMinutes: null,
+      sleepScore: null,
+      bedTime: null,
+      wakeTime: null,
+      restingHr: null,
+      hrv: null,
+      avgStress: null,
+      bodyBatteryMax: null,
+      steps: null,
+      sources: {},
+    };
+    const cur = existing ? (existing.deletedAt ? { ...empty, id: existing.id } : existing) : empty;
+    const sources = { ...cur.sources };
+    if (value === null) delete sources[field];
+    else sources[field] = source;
+    await db.healthDaily.put({ ...cur, [field]: value, sources, deletedAt: null, updatedAt: nowIso() });
+  });
+}

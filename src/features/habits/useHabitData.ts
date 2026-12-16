@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { getDb } from '../../db/db';
 import type { Habit, HabitEntry, Timer } from '../../db/types';
 import { startOfWeek } from '../../lib/day';
+import { autoValues, sleepRecords, type SleepRecord } from './auto';
 import type { ValueMap } from './logic';
 
 export interface HabitDayData {
@@ -15,6 +16,16 @@ export interface HabitDayData {
   /** Kerülendő szokásoknál: az utolsó előfordulás a kiválasztott napig. */
   lastOccurrence: Map<string, string>;
   timers: Timer[];
+  /** Alvási adatok az automatikus szokásokhoz. */
+  records: Map<string, SleepRecord>;
+}
+
+/** Az összes Garmin-sor és reggeli bejegyzés alvási adatai (kis adatmennyiség). */
+export async function loadSleepRecords(): Promise<Map<string, SleepRecord>> {
+  const db = getDb();
+  const health = await db.healthDaily.toArray();
+  const morning = (await db.journalEntries.toArray()).filter((e) => e.kind === 'morning');
+  return sleepRecords(health, morning);
 }
 
 export async function activeHabits(): Promise<Habit[]> {
@@ -46,7 +57,16 @@ export function useHabitDay(date: string): HabitDayData | undefined {
       if (last) lastOccurrence.set(h.id, last.date);
     }
     const timers = (await db.timers.toArray()).filter((t) => !t.deletedAt);
-    return { habits, weekValues, entries, lastOccurrence, timers };
+    const records = await loadSleepRecords();
+    // Az automatikus szokások értéke számolt, nem bejelölt.
+    for (const h of habits.filter((x) => x.auto)) {
+      const all = autoValues(h, records);
+      const week: ValueMap = new Map();
+      for (const [d, v] of all) if (d >= startOfWeek(date) && d <= date) week.set(d, v);
+      weekValues.set(h.id, week);
+      entries.delete(h.id);
+    }
+    return { habits, weekValues, entries, lastOccurrence, timers, records };
   }, [date]);
 }
 
@@ -85,13 +105,14 @@ export function useHabitHistory(habitId: string | undefined) {
     const habit = await db.habits.get(habitId);
     if (!habit) return null;
     const rows = await db.habitEntries.where('habitId').equals(habitId).toArray();
-    const values: ValueMap = new Map();
+    let values: ValueMap = new Map();
     const notes = new Map<string, string>();
     for (const e of rows) {
       if (e.deletedAt) continue;
       values.set(e.date, e.value);
       if (e.note) notes.set(e.date, e.note);
     }
+    if (habit.auto) values = autoValues(habit, await loadSleepRecords());
     return { habit, values, notes };
   }, [habitId]);
 }

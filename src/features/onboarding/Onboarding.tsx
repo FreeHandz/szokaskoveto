@@ -8,10 +8,11 @@ import { seedDefaults } from '../../db/defaults';
 import { setSetting } from '../../db/repo';
 import { SuggestionPicker } from '../habits/SuggestionPicker';
 import { BackupPreviewView } from '../settings/backups/BackupPreviewView';
+import { RemindersSection } from '../settings/JournalSettingsPage';
 
-type Step = 'welcome' | 'folder' | 'restore' | 'habits';
+type Step = 'welcome' | 'folder' | 'restore' | 'habits' | 'reminders';
 
-/** Első indítás: üdvözlés → mentési mappa → korábbi mentés visszaállítása, ha van → szokásjavaslatok. */
+/** Első indítás: üdvözlés → mentési mappa → korábbi mentés visszaállítása, ha van → szokásjavaslatok → emlékeztetők. */
 export function Onboarding({ onDone }: { onDone: () => void }) {
   const [step, setStep] = useState<Step>('welcome');
   const [found, setFound] = useState<ParseResult | null>(null);
@@ -148,7 +149,20 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
           <>
             <h1>Szokások</h1>
             <p>Válassz néhányat a javaslatok közül – egy koppintással kijelölheted őket. Később bármikor felvehetsz sajátot is.</p>
-            <SuggestionPicker onDone={() => complete()} doneLabel="Felvétel és kezdés" skipLabel="Most nem, majd később" />
+            <SuggestionPicker onDone={() => setStep('reminders')} doneLabel="Felvétel és tovább" skipLabel="Most nem, majd később" />
+          </>
+        )}
+
+        {step === 'reminders' && (
+          <>
+            <h1>Emlékeztetők</h1>
+            <p>Mikor kérjen az app esti naplót és reggeli check-int? Később a Beállításokban módosíthatod.</p>
+            <RemindersSection embedded />
+            <div className="row">
+              <button className="btn btn-primary" disabled={busy} onClick={() => complete()}>
+                Kezdés
+              </button>
+            </div>
           </>
         )}
 

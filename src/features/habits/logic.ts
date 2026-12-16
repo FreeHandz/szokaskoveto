@@ -45,6 +45,8 @@ export interface WeekStats {
   count: number;
   /** A heti összeg (mennyiség/idő). */
   sum: number;
+  /** A hét értékei (automatikus szokásokhoz). */
+  values?: ValueMap;
 }
 
 export function weekStats(habit: Habit, values: ValueMap, date: string): WeekStats {
@@ -55,7 +57,7 @@ export function weekStats(habit: Habit, values: ValueMap, date: string): WeekSta
     if (habit.polarity === 'build' ? isDayDone(habit, v) && didIt(v) : didIt(v)) count++;
     sum += v ?? 0;
   }
-  return { count, sum: round(sum) };
+  return { count, sum: round(sum), values };
 }
 
 /** Zöld legyen-e a kártya: elérte a célt (kerülendőnél: aznap nem fordult elő). */

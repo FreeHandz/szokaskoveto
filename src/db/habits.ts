@@ -160,3 +160,51 @@ export async function discardTimer(timerId: string): Promise<Undo> {
     if (timer) await db.timers.put(timer);
   };
 }
+
+// ---- Automatikusan számolt szokások ----
+
+const AUTO_DEFS: Record<string, { name: string; icon: string; timeOfDay: Habit['timeOfDay'] }> = {
+  bedtimeOnTime: { name: 'Lefekvés időben', icon: '🌙', timeOfDay: 'evening' },
+  wakeOnTime: { name: 'Ébredés időben', icon: '⏰', timeOfDay: 'morning' },
+  sleepAtLeast: { name: 'Alvás legalább 7 óra', icon: '😴', timeOfDay: 'morning' },
+};
+
+export function sleepHabitName(minutes: number): string {
+  return `Alvás legalább ${new Intl.NumberFormat('hu-HU').format(minutes / 60)} óra`;
+}
+
+/** Bekapcsolás: ha már volt ilyen (archiválva), azt állítja vissza, különben újat vesz fel. */
+export async function enableAutoHabit(kind: string): Promise<Habit> {
+  const db = getDb();
+  const existing = (await db.habits.toArray()).find((h) => h.auto === kind && !h.deletedAt);
+  if (existing) {
+    if (existing.archivedAt) await db.habits.update(existing.id, { archivedAt: null, updatedAt: nowIso() });
+    return existing;
+  }
+  const def = AUTO_DEFS[kind];
+  return createHabit({
+    ...defaultHabitInput(),
+    name: def.name,
+    icon: def.icon,
+    timeOfDay: def.timeOfDay,
+    target: kind === 'sleepAtLeast' ? 420 : null,
+    color: HABIT_COLORS[1],
+    auto: kind,
+  });
+}
+
+/** Kikapcsolás = archiválás, így a korábbi napok megmaradnak az elemzéshez. */
+export async function disableAutoHabit(kind: string): Promise<void> {
+  const db = getDb();
+  const now = nowIso();
+  for (const h of await db.habits.toArray()) {
+    if (h.auto === kind && !h.archivedAt && !h.deletedAt) await db.habits.update(h.id, { archivedAt: now, updatedAt: now });
+  }
+}
+
+export async function setSleepTarget(minutes: number): Promise<void> {
+  const db = getDb();
+  for (const h of await db.habits.toArray()) {
+    if (h.auto === 'sleepAtLeast' && !h.deletedAt) await db.habits.update(h.id, { target: minutes, name: sleepHabitName(minutes), updatedAt: nowIso() });
+  }
+}
