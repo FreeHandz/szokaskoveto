@@ -1866,3 +1866,24 @@ input.narrow {
   gap: 0.1rem 1.5rem;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
 }
+
+/* ==== 6. mérföldkő: CSV-import ==== */
+.preview-cells {
+  white-space: normal !important;
+}
+.preview-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0.1rem 0.6rem 0.1rem 0;
+  white-space: nowrap;
+}
+.preview-cell.conflict {
+  background: var(--yellow-bg);
+  border-radius: 6px;
+  padding: 0.1rem 0.4rem;
+  color: var(--text);
+}
+.preview-cell.invalid {
+  color: var(--red);
+}

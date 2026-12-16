@@ -1,6 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { PageHeader } from '../../app/PageHeader';
+import { GarminStatusInfo } from '../health/garminSync';
 import { getDb } from '../../db/db';
 import { disableAutoHabit, enableAutoHabit, setSleepTarget } from '../../db/habits';
 import { createMetric, createTag, updateMetric, updateTag } from '../../db/journal';
@@ -355,7 +357,13 @@ function HealthFieldsSection() {
           </label>
         ))}
       </div>
-      <p className="muted small">A CSV-import a 6. mérföldkőben készül el.</p>
+      <div className="row">
+        <Link to="/beallitasok/csv-import" className="btn">
+          CSV-import…
+        </Link>
+      </div>
+      <h3>Automatikus Garmin-szinkron (garmin/ mappa)</h3>
+      <GarminStatusInfo />
     </section>
   );
 }

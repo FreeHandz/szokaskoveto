@@ -223,6 +223,9 @@ function HealthTable({ rows }: { rows: HealthDaily[] }) {
         <button className="btn btn-primary" onClick={() => newDate && navigate(`/naplo/egeszseg/${newDate}`)}>
           Adatok bevitele
         </button>
+        <Link to="/beallitasok/csv-import" className="btn">
+          CSV-import
+        </Link>
       </div>
       {rows.length === 0 ? (
         <div className="card empty">Még nincs egészségadat. Reggel a check-in „Garmin-adatok” sorában, vagy itt bármelyik napra beviheted.</div>

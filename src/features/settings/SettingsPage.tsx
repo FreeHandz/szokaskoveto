@@ -14,10 +14,6 @@ import { describeStatus } from './backups/BackupIndicator';
 
 export type ThemeSetting = 'system' | 'light' | 'dark';
 
-const UPCOMING = [
-  ['Garmin-mezők és CSV-import', '6. mérföldkő'],
-] as const;
-
 export function SettingsPage() {
   const status = useBackupStatus();
   const boundary = useSetting('dayBoundary', DEFAULT_DAY_BOUNDARY);
@@ -144,18 +140,6 @@ export function SettingsPage() {
             </button>
           ))}
         </div>
-      </section>
-
-      <section className="card">
-        <h2>Hamarosan</h2>
-        <ul className="list">
-          {UPCOMING.map(([name, when]) => (
-            <li key={name} className="list-row muted">
-              <span>{name}</span>
-              <span className="small">{when}</span>
-            </li>
-          ))}
-        </ul>
       </section>
 
       <section className="card">

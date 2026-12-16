@@ -1,0 +1,3 @@
+# Rögzített verzió: a garminconnect 0.3.2 használja a 2026. márciusi Garmin-változás utáni új hitelesítést.
+# Ha a Garmin ismét módosít a bejelentkezésen, előbb ezt a verziót érdemes frissíteni (lásd README).
+garminconnect==0.3.2

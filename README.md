@@ -11,7 +11,7 @@ Offline-first személyes webapp: szokáskövető esti naplóval, TODO lista és 
 | 3. Napló és egészségadatok | esti napló (skálák, címkék, szöveg, szokás-összegző sáv), reggeli check-in, Garmin-mezők kézi bevitele, Napló nézet (lista, keresés, trendek 7 napos átlaggal, egészségtáblázat), automatikusan számolt alvásszokások, skálák/címkék kezelése, emlékeztetők | kész |
 | 4. TODO | gyors bevitel (N), Ma / Később / Kész, kipipálás visszavonással, határidő (lejárt pirossal, mai a Ma csoportban), kiemelés, helyben szerkesztés, húzás csoporton belül és között, balra húzással törlés, Ma kártya | kész |
 | 5. Elemzés | napi táblázat (CSV-export), X-es vs. nem X-es napok (Cohen-féle d, Welch-próba, Benjamini–Hochberg), Spearman-korreláció harmadokkal, 0–2 napos késleltetés, hétvége-ellenőrzés, találatkártyák magyar mondattal, szűrés, trendek, Web Worker gyorsítótárral, állítható küszöbök, fejlesztői mintaadat | kész |
-| 6. Garmin-import | | következik |
+| 6. Garmin-import | általános CSV-importáló (oszlop-felismerés, dátum- és számformátumok, előnézet, kézi érték védelme, előbeállítások), `tools/garmin_sync` Python-szkript README-vel, a `garmin/` mappa beolvasása induláskor és óránként, figyelmeztetés hibánál | kész |
 
 ## Indítás
 
@@ -53,6 +53,14 @@ A mappába mentés kézi ellenőrzése: [docs/KEZI-TESZTEK.md](docs/KEZI-TESZTEK
 - `src/db/journal.ts` – napló, skálák, címkék és egészségadatok írása.
 - `src/features/` – modulonként a felület: `habits/` (logika a `logic.ts`-ben, automatikus szokások az `auto.ts`-ben, UI nélkül tesztelve), `journal/`, `health/`, `todos/` (csoportosítás és napi elvégzett szám a `logic.ts`-ben), `today/`, `settings/`, `onboarding/`.
 - `tests/unit/`, `tests/e2e/` – tesztek.
+
+## Élő változat
+
+https://freehandz.github.io/szokaskoveto/ – minden `main`-re pusholt változat a GitHub Actions workflow-val (`.github/workflows/deploy.yml`: típusellenőrzés, egységtesztek, build) kerül ki. Az adatok ott is csak a böngésződben és a választott mentési mappában vannak.
+
+## Garmin-szinkron
+
+Opcionális helyi szkript: [tools/garmin_sync/README.md](tools/garmin_sync/README.md).
 
 ## Adatbiztonság röviden
 

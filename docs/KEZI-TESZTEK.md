@@ -58,6 +58,7 @@ Az automatikusan ellenőrzött pontok a táblázat végén.
 | Egy szokás bejelölése után azonnali újratöltéskor a bejelölés megvan | `habits.spec.ts` › „igen/nem szokás…” |
 | Futó stopper újratöltés után helyes idővel fut tovább | `habits.spec.ts` › „futó stopper…”, `habitsDb.test.ts` |
 | Igen/nem bejelölés 1 koppintás, 1 mp-en belül | `habits.spec.ts` |
+| A Garmin-szkript hibája nem akadályozza az appot, és a hibát az app jelzi | `garmin.test.ts` › „garmin/ mappa…” + kézi 7. pont |
 | Az esti napló telefonon görgetés nélkül kitölthető 6 skálával | `journal.spec.ts` › „…görgetés nélkül…” (375×812, a mentésre figyelmeztető sáv nélkül) + kézi 5. pont |
 
 ## 5. Esti napló valódi telefonon
@@ -71,3 +72,9 @@ Az automatikusan ellenőrzött pontok a táblázat végén.
 1. Telefonon nyisd meg a Teendők fület, és vegyél fel két feladatot.
 2. A ⋮⋮ fogantyúval húzz egyet a Később csoportba. Elvárt: a lap nem görget el, a kék vonal mutatja a helyet, elengedéskor „Áthelyezve: Később”.
 3. Egy feladatot húzz balra kb. 2 cm-t. Elvárt: piros „Törlés” háttér, elengedve „Kukába téve” és Visszavonás gomb.
+
+## 7. Garmin-szinkron valódi fiókkal
+
+1. Kövesd a [tools/garmin_sync/README.md](../tools/garmin_sync/README.md) lépéseit, és futtasd: `python garmin_sync.py --selftest`, majd `--folder <mentési mappa>`.
+2. Elvárt: a `garmin/` mappában napi JSON-fájlok és `_status.json`; az appban (Chrome/Edge, mentési mappa beállítva) újratöltés után a Napló → Egészség táblázatban megjelennek az értékek, a Beállítások → Napló és egészségadatok alatt az utolsó sikeres futás.
+3. Hibapróba: írd át a `_status.json`-ban az `error` mezőt egy szövegre, töltsd újra az appot. Elvárt: sárga „Garmin-szinkron … hiba” sáv „Bevitel kézzel” gombbal, az app minden más része működik.
