@@ -21,7 +21,7 @@ const tableSchemas: Record<DataTableName, z.ZodTypeAny> = {
   habits: base.extend({
     name: z.string(),
     type: z.enum(['binary', 'quantity', 'duration']),
-    polarity: z.enum(['build', 'avoid']),
+    polarity: z.enum(['build', 'avoid', 'neutral']),
   }),
   habitEntries: base.extend({ habitId: z.string().min(1), date: dateString, value: z.number().finite() }),
   timers: base.extend({ habitId: z.string().min(1), date: dateString, startedAt: isoString }),

@@ -124,11 +124,12 @@ export function HabitFormPage() {
 
         <fieldset>
           <legend>Irány</legend>
-          <div className="segmented" role="radiogroup" aria-label="Építendő vagy kerülendő">
+          <div className="segmented" role="radiogroup" aria-label="Építendő, kerülendő vagy semleges">
             {(
               [
                 ['build', 'Építendő'],
                 ['avoid', 'Kerülendő'],
+                ['neutral', 'Semleges'],
               ] as const
             ).map(([p, label]) => (
               <button type="button" key={p} role="radio" aria-checked={form.polarity === p} className={form.polarity === p ? 'active' : ''} onClick={() => set('polarity', p)}>
@@ -137,6 +138,9 @@ export function HabitFormPage() {
             ))}
           </div>
           {form.polarity === 'avoid' && <p className="muted small">Alapból „nem csináltam”; koppintással jelzed, ha mégis megtörtént.</p>}
+          {form.polarity === 'neutral' && (
+            <p className="muted small">Se jó, se rossz, csak követed (pl. kávé, utazás, randevú). Nincs cél és sorozat, nem színeződik; az elemzés viszont megmutatja, mivel jár együtt.</p>
+          )}
         </fieldset>
 
         {form.type === 'quantity' && (
@@ -160,7 +164,7 @@ export function HabitFormPage() {
                 type="text"
                 inputMode="decimal"
                 value={targetText}
-                placeholder={form.polarity === 'avoid' ? 'nem kötelező' : 'pl. ' + (form.type === 'duration' ? '45' : '2')}
+                placeholder={form.polarity !== 'build' ? 'nem kötelező' : 'pl. ' + (form.type === 'duration' ? '45' : '2')}
                 onChange={(e) => setTargetText(e.target.value)}
               />
             </label>

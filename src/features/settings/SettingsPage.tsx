@@ -1,3 +1,5 @@
+import { formatAgo } from '../../lib/format';
+import { EMPTY_STATUS, type SyncConfig, type SyncStatus } from '../../sync/controller';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { autoSaver, indicatorLevel } from '../../backup/autosave';
@@ -42,6 +44,9 @@ export function SettingsPage() {
     }
   };
 
+  const syncCfg = useLocal<SyncConfig | null>('syncConfig', null);
+  const syncStatus = useLocal<SyncStatus>('syncStatus', EMPTY_STATUS);
+
   return (
     <div className="page">
       <div className="page-header">
@@ -56,6 +61,14 @@ export function SettingsPage() {
             <span className="muted small">
               <span className={`dot level-${indicatorLevel(status)}`} aria-hidden="true" /> {describeStatus(status)}
             </span>
+          </span>
+          <Icon name="chevron" className="chev" />
+        </Link>
+        <Link to="/beallitasok/szinkron" className="settings-link">
+          <Icon name="shield" />
+          <span>
+            <strong>Szinkron eszközök között</strong>
+            <span className="muted small">{syncCfg ? (syncStatus.lastError ? 'Hiba: ' + syncStatus.lastError : syncStatus.lastSyncAt ? `Bekapcsolva · utoljára ${formatAgo(syncStatus.lastSyncAt)}` : 'Bekapcsolva') : 'Telefon és gép ugyanazokkal az adatokkal, titkosítva'}</span>
           </span>
           <Icon name="chevron" className="chev" />
         </Link>

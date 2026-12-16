@@ -44,3 +44,27 @@ test('ismétlődő teendő: kész után új példány a Később csoportban; fő
   await page.goto('/#/teendok');
   await expect(page.getByRole('button', { name: /Heti bevásárlás \(szerkesztés\)/ })).toHaveCount(1);
 });
+
+test('semleges szokás: nincs cél, nem számít a „kész” arányba', async ({ page }) => {
+  await finishOnboarding(page);
+  await page.goto('/#/szokas/uj');
+  await page.getByLabel('Név').fill('Kávé');
+  await page.getByRole('radio', { name: 'Semleges' }).click();
+  await page.getByRole('button', { name: 'Felvétel' }).click();
+  await expect(page.getByText('Koppints, ha megtörtént')).toBeVisible();
+  const before = await page.getByText(/\d+ \/ \d+ kész/).first().textContent();
+  await page.getByRole('button', { name: 'Kávé: nem történt meg' }).click();
+  await expect(page.getByText(/^Megtörtént( · \d\d:\d\d)?$/)).toBeVisible();
+  await expect(page.getByText(/\d+ \/ \d+ kész/).first()).toHaveText(before!);
+});
+
+test('szinkron beállítása: hibás adatokra érthető hibaüzenet, semmi nem indul', async ({ page }) => {
+  await finishOnboarding(page);
+  await page.goto('/#/beallitasok/szinkron');
+  await page.getByLabel('Tároló').fill('rossz formátum');
+  await page.getByRole('button', { name: 'Mentés és szinkron' }).click();
+  await expect(page.getByText(/felhasználó\/tároló/).last()).toBeVisible();
+  await page.getByLabel('Tároló').fill('valaki/adatok');
+  await page.getByRole('button', { name: 'Mentés és szinkron' }).click();
+  await expect(page.getByText('Add meg a GitHub-tokent.')).toBeVisible();
+});

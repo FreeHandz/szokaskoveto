@@ -45,6 +45,7 @@ export function EntryEditor({ habit, date, entry, onClose, focus = 'value' }: Pr
 
   if (!habit) return null;
   const avoid = habit.polarity === 'avoid';
+  const neutral = habit.polarity === 'neutral';
 
   const parseValue = (): number | null => {
     if (habit.type === 'duration') return parseDurationInput(value);
@@ -119,7 +120,7 @@ export function EntryEditor({ habit, date, entry, onClose, focus = 'value' }: Pr
             <div className="segmented" role="radiogroup" aria-label={label}>
               {(['0', '1'] as const).map((v) => (
                 <button type="button" key={v} role="radio" aria-checked={value === v} className={value === v ? 'active' : ''} onClick={() => setValue(v)}>
-                  {v === '1' ? (avoid ? 'Megtörtént' : 'Kész') : avoid ? 'Nem történt meg' : 'Nincs kész'}
+                  {v === '1' ? (avoid || neutral ? 'Megtörtént' : 'Kész') : avoid || neutral ? 'Nem történt meg' : 'Nincs kész'}
                 </button>
               ))}
             </div>
@@ -158,7 +159,7 @@ export function EntryEditor({ habit, date, entry, onClose, focus = 'value' }: Pr
           </fieldset>
         )}
 
-        {!avoid && !positive && focus !== 'triggers' && (
+        {habit.polarity === 'build' && !positive && focus !== 'triggers' && (
           <fieldset className="chip-field">
             <legend>Kihagytad? Miért? (egy koppintás)</legend>
             <div className="chips">

@@ -1,12 +1,20 @@
-import { Link, useParams } from 'react-router-dom';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { useDate } from '../../app/DateContext';
-import { PageHeader } from '../../app/PageHeader';
-import { offSet, type DayOffs } from '../../db/dayOff';
-import { formatDayLong } from '../../lib/format';
-import { useSetting } from '../../ui/hooks';
-import { HabitPatterns } from './HabitPatterns';
-import { Heatmap } from './Heatmap';
+import { Link, useParams } from "react-router-dom";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { useDate } from "../../app/DateContext";
+import { PageHeader } from "../../app/PageHeader";
+import { offSet, type DayOffs } from "../../db/dayOff";
+import { formatDayLong } from "../../lib/format";
+import { useSetting } from "../../ui/hooks";
+import { HabitPatterns } from "./HabitPatterns";
+import { Heatmap } from "./Heatmap";
 import {
   completionRate,
   computeStreaks,
@@ -16,70 +24,99 @@ import {
   milestones,
   TIME_OF_DAY_LABELS,
   weeklyAverages,
-} from './logic';
-import { useHabitHistory } from './useHabitData';
+} from "./logic";
+import { useHabitHistory } from "./useHabitData";
 
 export function HabitDetailPage() {
   const { id } = useParams();
   const { today } = useDate();
   const data = useHabitHistory(id);
-  const offs = useSetting<DayOffs>('dayOffs', {});
+  const offs = useSetting<DayOffs>("dayOffs", {});
   if (data === undefined) return null;
-  if (data === null) return <p className="card empty">A szokás nem található.</p>;
+  if (data === null)
+    return <p className="card empty">A szokás nem található.</p>;
   const { habit, values, notes, entries } = data;
   const off = offSet(offs);
   const ms = milestones(habit, values);
   const start = habitStartDate(habit, values);
   const streaks = computeStreaks(habit, values, today, start, off);
-  const rates = [7, 30, 90].map((n) => ({ n, r: completionRate(habit, values, today, start, n, off) }));
-  const unitWord = streaks.unit === 'week' ? 'hét' : 'nap';
-  const isAmount = habit.type !== 'binary';
-  const chartUnit = habit.type === 'duration' ? 'perc' : (habit.unit ?? '');
+  const rates = [7, 30, 90].map((n) => ({
+    n,
+    r: completionRate(habit, values, today, start, n, off),
+  }));
+  const unitWord = streaks.unit === "week" ? "hét" : "nap";
+  const isAmount = habit.type !== "binary";
+  const chartUnit = habit.type === "duration" ? "perc" : (habit.unit ?? "");
   const weekly = isAmount
     ? weeklyAverages(values, today, start, 12).map((w) => ({
         label: `${Number(w.week.slice(5, 7))}.${Number(w.week.slice(8, 10))}.`,
         week: w.week,
-        value: w.average === null ? null : habit.type === 'duration' ? Math.round(w.average / 60) : w.average,
+        value:
+          w.average === null
+            ? null
+            : habit.type === "duration"
+              ? Math.round(w.average / 60)
+              : w.average,
       }))
     : [];
 
   return (
     <div className="page">
-      <PageHeader title={`${habit.icon ? `${habit.icon} ` : ''}${habit.name}`} back="/" />
+      <PageHeader
+        title={`${habit.icon ? `${habit.icon} ` : ""}${habit.name}`}
+        back="/"
+      />
       <p className="muted">
-        {describeSchedule(habit)} · {TIME_OF_DAY_LABELS[habit.timeOfDay].toLowerCase()}
-        {habit.polarity === 'avoid' ? ' · kerülendő' : ''}
-        {habit.archivedAt ? ' · archivált' : ''}
+        {describeSchedule(habit)} ·{" "}
+        {TIME_OF_DAY_LABELS[habit.timeOfDay].toLowerCase()}
+        {habit.polarity === "avoid"
+          ? " · kerülendő"
+          : habit.polarity === "neutral"
+            ? " · semleges"
+            : ""}
+        {habit.archivedAt ? " · archivált" : ""}
       </p>
 
-      <section className="stat-row" aria-label="Sorozat">
-        <div className="card stat">
-          <span className="stat-label">{habit.polarity === 'avoid' ? 'Napja nem' : 'Jelenlegi sorozat'}</span>
-          <span className="stat-value">
-            {streaks.current} <span className="stat-unit">{unitWord}</span>
-          </span>
-          {habit.polarity === 'avoid' && (
-            <span className="muted small">{streaks.lastOccurrence ? `utoljára: ${formatDayLong(streaks.lastOccurrence)}` : 'még nem fordult elő'}</span>
-          )}
-        </div>
-        <div className="card stat">
-          <span className="stat-label">Leghosszabb</span>
-          <span className="stat-value">
-            {streaks.longest} <span className="stat-unit">{unitWord}</span>
-          </span>
-        </div>
-      </section>
+      {habit.polarity !== "neutral" && (
+        <section className="stat-row" aria-label="Sorozat">
+          <div className="card stat">
+            <span className="stat-label">
+              {habit.polarity === "avoid" ? "Napja nem" : "Jelenlegi sorozat"}
+            </span>
+            <span className="stat-value">
+              {streaks.current} <span className="stat-unit">{unitWord}</span>
+            </span>
+            {habit.polarity === "avoid" && (
+              <span className="muted small">
+                {streaks.lastOccurrence
+                  ? `utoljára: ${formatDayLong(streaks.lastOccurrence)}`
+                  : "még nem fordult elő"}
+              </span>
+            )}
+          </div>
+          <div className="card stat">
+            <span className="stat-label">Leghosszabb</span>
+            <span className="stat-value">
+              {streaks.longest} <span className="stat-unit">{unitWord}</span>
+            </span>
+          </div>
+        </section>
+      )}
 
       {habit.why && <p className="why-quote">„{habit.why}”</p>}
 
-      {habit.polarity === 'build' && (
+      {habit.polarity === "build" && (
         <section className="card">
           <h2>Mennyit raktál bele</h2>
           <p className="milestone-total">
-            <strong>{ms.days}</strong> nap{ms.hours !== null && (
+            <strong>{ms.days}</strong> nap
+            {ms.hours !== null && (
               <>
-                {' · '}
-                <strong>{formatAmount(Math.round(ms.hours * 10) / 10)}</strong> óra
+                {" · "}
+                <strong>
+                  {formatAmount(Math.round(ms.hours * 10) / 10)}
+                </strong>{" "}
+                óra
               </>
             )}
           </p>
@@ -98,18 +135,32 @@ export function HabitDetailPage() {
 
       <section className="card">
         <h2>Az elmúlt 12 hónap</h2>
-        <Heatmap habit={habit} values={values} notes={notes} today={today} start={start} />
+        <Heatmap
+          habit={habit}
+          values={values}
+          notes={notes}
+          today={today}
+          start={start}
+        />
       </section>
 
       <section className="card">
-        <h2>Teljesítési arány</h2>
+        <h2>
+          {habit.polarity === "neutral" ? "Gyakoriság" : "Teljesítési arány"}
+        </h2>
         <table className="counts">
           <tbody>
             {rates.map(({ n, r }) => (
               <tr key={n}>
                 <td>Utolsó {n} nap</td>
-                <td className="num">{r ? `${Math.round(r.rate * 100)}%` : '–'}</td>
-                <td className="num muted small">{r ? `${r.done} / ${r.total} ${habit.schedule.kind === 'timesPerWeek' && habit.polarity === 'build' ? 'alkalom' : 'nap'}` : 'nincs még adat'}</td>
+                <td className="num">
+                  {r ? `${Math.round(r.rate * 100)}%` : "–"}
+                </td>
+                <td className="num muted small">
+                  {r
+                    ? `${r.done} / ${r.total} ${habit.schedule.kind === "timesPerWeek" && habit.polarity === "build" ? "alkalom" : "nap"}`
+                    : "nincs még adat"}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -118,22 +169,54 @@ export function HabitDetailPage() {
 
       {isAmount && (
         <section className="card">
-          <h2>Heti átlag ({chartUnit || 'érték'}/nap)</h2>
+          <h2>Heti átlag ({chartUnit || "érték"}/nap)</h2>
           <div className="chart" style={{ height: 200 }}>
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={weekly} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
+              <BarChart
+                data={weekly}
+                margin={{ top: 8, right: 4, bottom: 0, left: 0 }}
+              >
                 <CartesianGrid vertical={false} stroke="var(--border)" />
-                <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: 'var(--muted)', fontSize: 11 }} interval="preserveStartEnd" />
-                <YAxis tickLine={false} axisLine={false} tick={{ fill: 'var(--muted)', fontSize: 11 }} width={44} tickFormatter={(v: number) => formatAmount(v)} />
-                <Tooltip
-                  cursor={{ fill: 'var(--surface-2)' }}
-                  contentStyle={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--text)' }}
-                  itemStyle={{ color: 'var(--text)' }}
-                  separator=": "
-                  labelFormatter={(_, p) => (p?.[0] ? `${formatDayLong(p[0].payload.week as string).split(',')[0]} hete` : '')}
-                  formatter={(v: number) => [`${formatAmount(v)} ${chartUnit}`, 'Napi átlag']}
+                <XAxis
+                  dataKey="label"
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fill: "var(--muted)", fontSize: 11 }}
+                  interval="preserveStartEnd"
                 />
-                <Bar dataKey="value" fill={habit.color} radius={[4, 4, 0, 0]} maxBarSize={28} />
+                <YAxis
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fill: "var(--muted)", fontSize: 11 }}
+                  width={44}
+                  tickFormatter={(v: number) => formatAmount(v)}
+                />
+                <Tooltip
+                  cursor={{ fill: "var(--surface-2)" }}
+                  contentStyle={{
+                    background: "var(--surface)",
+                    border: "1px solid var(--border)",
+                    borderRadius: 8,
+                    color: "var(--text)",
+                  }}
+                  itemStyle={{ color: "var(--text)" }}
+                  separator=": "
+                  labelFormatter={(_, p) =>
+                    p?.[0]
+                      ? `${formatDayLong(p[0].payload.week as string).split(",")[0]} hete`
+                      : ""
+                  }
+                  formatter={(v: number) => [
+                    `${formatAmount(v)} ${chartUnit}`,
+                    "Napi átlag",
+                  ]}
+                />
+                <Bar
+                  dataKey="value"
+                  fill={habit.color}
+                  radius={[4, 4, 0, 0]}
+                  maxBarSize={28}
+                />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -143,8 +226,12 @@ export function HabitDetailPage() {
               <tbody>
                 {weekly.map((w) => (
                   <tr key={w.week}>
-                    <td>{formatDayLong(w.week).split(',')[0]} hete</td>
-                    <td className="num">{w.value === null ? '–' : `${formatAmount(w.value)} ${chartUnit}`}</td>
+                    <td>{formatDayLong(w.week).split(",")[0]} hete</td>
+                    <td className="num">
+                      {w.value === null
+                        ? "–"
+                        : `${formatAmount(w.value)} ${chartUnit}`}
+                    </td>
                   </tr>
                 ))}
               </tbody>

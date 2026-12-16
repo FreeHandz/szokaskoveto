@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useReminderNotifications } from '../features/journal/reminders';
 import { GarminBanner, useGarminSync } from '../features/health/garminSync';
+import { SyncBanner } from '../features/settings/SyncBanner';
+import { useAutoSync } from '../sync/controller';
 import { RunningTimers } from '../features/habits/RunningTimers';
 import { BackupBanners } from '../features/settings/backups/BackupBanners';
 import { BackupIndicator } from '../features/settings/backups/BackupIndicator';
@@ -40,6 +42,7 @@ export function Layout() {
   const navigate = useNavigate();
   useReminderNotifications();
   useGarminSync();
+  useAutoSync();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -81,6 +84,7 @@ export function Layout() {
         </header>
         <BackupBanners />
         <GarminBanner />
+        <SyncBanner />
         <main id="main" className="content" tabIndex={-1}>
           <Outlet />
         </main>

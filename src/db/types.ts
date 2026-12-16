@@ -11,7 +11,8 @@ export interface BaseRecord {
 }
 
 export type HabitType = 'binary' | 'quantity' | 'duration';
-export type HabitPolarity = 'build' | 'avoid';
+/** Építendő, kerülendő, vagy semleges (csak követjük, se jó, se rossz – pl. kávé). */
+export type HabitPolarity = 'build' | 'avoid' | 'neutral';
 export type TimeOfDay = 'morning' | 'day' | 'evening' | 'anytime';
 
 export type HabitSchedule =

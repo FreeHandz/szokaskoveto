@@ -2675,3 +2675,35 @@ input[aria-invalid='true'] {
   width: max-content;
   max-width: 100%;
 }
+.steps {
+  margin: 0 0 1rem;
+  padding-left: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.plain-list {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.check.check-neutral.checked {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
+}
+.mini-chip.neutral-on {
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+}
+input[type='password'] {
+  min-height: 44px;
+  padding: 0 0.6rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+}

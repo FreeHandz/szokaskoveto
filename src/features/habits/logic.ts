@@ -34,6 +34,8 @@ export function didIt(value: number | undefined): boolean {
 /** Sikeres-e a nap. Kerülendőnél akkor, ha nem fordult elő. Minimum cél esetén már az is siker. */
 export function isDayDone(habit: Habit, value: number | undefined): boolean {
   if (habit.polarity === 'avoid') return !didIt(value);
+  // Semlegesnél nincs cél: a „teljesült nap” egyszerűen az, amikor előfordult.
+  if (habit.polarity === 'neutral') return didIt(value);
   const v = value ?? 0;
   if (habit.type === 'binary') return v >= 1 - EPS;
   if (habit.targetPeriod === 'day' && (habit.minTarget || habit.target)) return v >= (habit.minTarget || habit.target)! - EPS;
@@ -42,7 +44,7 @@ export function isDayDone(habit: Habit, value: number | undefined): boolean {
 
 /** Elérte-e az ideális (teljes) napi célt; minimum nélkül ugyanaz, mint az isDayDone. */
 export function isIdealReached(habit: Habit, value: number | undefined): boolean {
-  if (habit.polarity === 'avoid' || habit.type === 'binary' || !habit.target || habit.targetPeriod !== 'day') return isDayDone(habit, value);
+  if (habit.polarity !== 'build' || habit.type === 'binary' || !habit.target || habit.targetPeriod !== 'day') return isDayDone(habit, value);
   return (value ?? 0) >= habit.target - EPS;
 }
 
@@ -72,6 +74,7 @@ export function weekStats(habit: Habit, values: ValueMap, date: string): WeekSta
 
 /** Zöld legyen-e a kártya: elérte a célt (kerülendőnél: aznap nem fordult elő). */
 export function goalReached(habit: Habit, value: number | undefined, week: WeekStats): boolean {
+  if (habit.polarity === 'neutral') return false; // semleges: nincs cél, nincs színezés
   if (habit.polarity === 'avoid') return !didIt(value);
   if (habit.targetPeriod === 'week' && habit.target && habit.type !== 'binary') return week.sum >= habit.target - EPS;
   return isDayDone(habit, value);
@@ -180,7 +183,7 @@ export function completionRate(habit: Habit, values: ValueMap, today: string, st
     if (off.has(d) && !didIt(values.get(d))) continue;
     const ok = isDayDone(habit, values.get(d));
     // A ma még nem teljesített nap nem számít bele (folyamatban van).
-    if (d === today && !ok && habit.polarity === 'build') continue;
+    if (d === today && !ok && habit.polarity !== 'avoid') continue;
     total++;
     if (ok) done++;
   }

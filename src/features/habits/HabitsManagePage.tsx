@@ -90,7 +90,7 @@ export function HabitsManagePage() {
                   <span className="muted small">
                     {' '}
                     {describeSchedule(h)} · {TIME_OF_DAY_LABELS[h.timeOfDay].toLowerCase()}
-                    {h.polarity === 'avoid' ? ' · kerülendő' : ''}
+                    {h.polarity === 'avoid' ? ' · kerülendő' : h.polarity === 'neutral' ? ' · semleges' : ''}
                   </span>
                 </span>
               </Link>

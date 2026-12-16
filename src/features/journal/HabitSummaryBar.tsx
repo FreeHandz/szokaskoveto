@@ -23,25 +23,26 @@ export function HabitSummaryBar({ date }: { date: string }) {
     })
     .filter((x) => x.due && (!x.h.auto || x.value !== undefined));
   const done = items.filter((x) => x.done).length;
+  const goalCount = items.filter((x) => x.h.polarity !== 'neutral').length;
 
   return (
     <section className="summary-bar" aria-label="A nap szokásai">
       <span className="summary-count">
-        {done}/{items.length} kész
+        {done}/{goalCount} kész
       </span>
       <div className="summary-chips">
         {items.map(({ h, value, done: ok }) => (
           <button
             key={h.id}
             type="button"
-            className={`mini-chip ${ok ? 'ok' : ''} ${h.polarity === 'avoid' && (value ?? 0) > 0 ? 'bad' : ''}`}
+            className={`mini-chip ${ok ? 'ok' : ''} ${h.polarity === 'avoid' && (value ?? 0) > 0 ? 'bad' : ''} ${h.polarity === 'neutral' && (value ?? 0) > 0 ? 'neutral-on' : ''}`}
             disabled={!!h.auto}
             title={h.auto ? 'Automatikusan számolt' : undefined}
             aria-label={`${h.name}: ${ok ? 'kész' : 'nincs kész'}${h.auto ? ' (automatikus)' : ''}`}
             onClick={async () => {
               if (h.type === 'binary') {
                 const undo = await setEntryValue(h.id, date, (value ?? 0) >= 1 ? 0 : 1);
-                toast.show(`${h.name}: ${(value ?? 0) >= 1 ? 'visszavonva' : h.polarity === 'avoid' ? 'megtörtént' : 'kész'}`, { undo });
+                toast.show(`${h.name}: ${(value ?? 0) >= 1 ? 'visszavonva' : h.polarity !== 'build' ? 'megtörtént' : 'kész'}`, { undo });
               } else setEditing(h);
             }}
           >

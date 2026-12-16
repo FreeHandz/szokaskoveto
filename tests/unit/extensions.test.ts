@@ -186,3 +186,15 @@ describe('teendők: ismétlődés, fő feladatok, energia', () => {
     expect(arrangeToday(list, false).rest.map((t) => t.title)).toEqual(['a', 'c', 'd']);
   });
 });
+
+describe('semleges szokás', () => {
+  it('nincs cél, nincs színezés; az előfordulás napja számít a gyakoriságba', async () => {
+    const { goalReached, weekStats } = await import('../../src/features/habits/logic');
+    const h = habit({ polarity: 'neutral' });
+    const v = new Map([['2026-12-15', 1]]);
+    expect(goalReached(h, 1, weekStats(h, v, '2026-12-15'))).toBe(false);
+    expect(isDayDone(h, 1)).toBe(true);
+    expect(isDayDone(h, 0)).toBe(false);
+    expect(completionRate(h, v, '2026-12-16', '2026-12-14', 3)).toMatchObject({ done: 1, total: 2 });
+  });
+});

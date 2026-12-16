@@ -55,7 +55,8 @@ export function TodayHabits() {
   });
   const due = info.filter((x) => x.due);
   const other = info.filter((x) => !x.due);
-  const counted = due.filter((x) => !x.h.auto || x.value !== undefined);
+  // A semleges szokás nem cél, így a „kész” arányba sem számít.
+  const counted = due.filter((x) => x.h.polarity !== 'neutral' && (!x.h.auto || x.value !== undefined));
   const doneCount = counted.filter((x) => goalReached(x.h, x.value, x.week)).length;
 
   // Teljesítés után: elért mérföldkő és a lánc következő szokása egy üzenetben.

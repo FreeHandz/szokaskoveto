@@ -8,6 +8,7 @@ import { HabitFormPage } from '../features/habits/HabitFormPage';
 import { HabitsManagePage } from '../features/habits/HabitsManagePage';
 import { InsightsPage } from '../features/insights/InsightsPage';
 import { CsvImportPage } from '../features/health/CsvImportPage';
+import { SyncSettingsPage } from '../features/settings/SyncSettingsPage';
 import { AnalysisSettingsPage } from '../features/settings/AnalysisSettingsPage';
 import { TodoPage } from '../features/todos/TodoPage';
 import { HealthDayPage } from '../features/health/HealthDayPage';
@@ -63,6 +64,7 @@ export function App() {
                 <Route path="beallitasok/naplo" element={<JournalSettingsPage />} />
                 <Route path="beallitasok/elemzes" element={<AnalysisSettingsPage />} />
                 <Route path="beallitasok/csv-import" element={<CsvImportPage />} />
+                <Route path="beallitasok/szinkron" element={<SyncSettingsPage />} />
                 <Route path="szokas/uj" element={<HabitFormPage />} />
                 <Route path="szokas/:id" element={<HabitDetailPage />} />
                 <Route path="szokas/:id/szerkesztes" element={<HabitFormPage />} />

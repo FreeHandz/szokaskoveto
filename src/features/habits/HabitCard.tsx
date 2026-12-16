@@ -46,6 +46,7 @@ export function HabitCard({ habit, date, isToday, entry, week, timer, lastOccurr
   const reached = goalReached(habit, shownValue, { ...week, sum: week.sum + (shownValue - value) });
   const longPress = useLongPress(() => onEdit('note'));
   const avoid = habit.polarity === 'avoid';
+  const neutral = habit.polarity === 'neutral';
   const happened = avoid && didIt(value);
 
   const act = async (fn: () => Promise<Undo>, message: string, nextValue?: number) => {
@@ -65,7 +66,7 @@ export function HabitCard({ habit, date, isToday, entry, week, timer, lastOccurr
           : `${habit.name}: megtörtént`
         : value >= 1
           ? `${habit.name}: visszavonva`
-          : `${habit.name}: kész`,
+          : `${habit.name}: ${neutral ? 'megtörtént' : 'kész'}`,
       value >= 1 ? 0 : 1,
     );
     // Kerülendőnél rákérdezünk, mi előzte meg.
@@ -91,8 +92,12 @@ export function HabitCard({ habit, date, isToday, entry, week, timer, lastOccurr
       habit.schedule.kind === 'timesPerWeek'
         ? `${week.count} / ${habit.schedule.timesPerWeek} ezen a héten`
         : value >= 1
-          ? 'Kész'
-          : 'Koppints, ha kész';
+          ? neutral
+            ? 'Megtörtént'
+            : 'Kész'
+          : neutral
+            ? 'Koppints, ha megtörtént'
+            : 'Koppints, ha kész';
   } else {
     subtitle = formatProgress(habit, shownValue, week.sum + (shownValue - value));
     if (habit.minTarget && habit.polarity === 'build') {
@@ -102,11 +107,11 @@ export function HabitCard({ habit, date, isToday, entry, week, timer, lastOccurr
     if (habit.schedule.kind === 'timesPerWeek') subtitle += ` · ${week.count} / ${habit.schedule.timesPerWeek} a héten`;
   }
 
-  if (!avoid && !reached && entry?.skipReason) subtitle = `Kihagyva: ${entry.skipReason.toLowerCase()}`;
+  if (!avoid && !neutral && !reached && entry?.skipReason) subtitle = `Kihagyva: ${entry.skipReason.toLowerCase()}`;
   if (happened && entry?.triggers?.length) subtitle += ` · ${entry.triggers.join(', ').toLowerCase()}`;
   if (entry?.time && (value > 0 || happened)) subtitle += ` · ${entry.time}`;
 
-  const cls = ['habit-card', reached && !avoid ? 'is-done' : '', happened ? 'is-happened' : '', timer ? 'is-running' : ''].join(' ');
+  const cls = ['habit-card', neutral ? 'is-neutral' : '', reached && !avoid ? 'is-done' : '', happened ? 'is-happened' : '', timer ? 'is-running' : ''].join(' ');
   const style = { '--habit-color': habit.color } as React.CSSProperties;
 
   const title = (
@@ -133,12 +138,12 @@ export function HabitCard({ habit, date, isToday, entry, week, timer, lastOccurr
           className="habit-tap"
           onClick={toggle}
           aria-pressed={value >= 1}
-          aria-label={`${habit.name}: ${avoid ? (value >= 1 ? 'megtörtént' : 'nem történt meg') : value >= 1 ? 'kész' : 'nincs kész'}`}
+          aria-label={`${habit.name}: ${avoid || neutral ? (value >= 1 ? 'megtörtént' : 'nem történt meg') : value >= 1 ? 'kész' : 'nincs kész'}`}
           {...longPress}
         >
           {title}
-          <span className={`check ${value >= 1 ? 'checked' : ''} ${avoid ? 'check-avoid' : ''}`} aria-hidden="true">
-            {value >= 1 ? (avoid ? '!' : '✓') : ''}
+          <span className={`check ${value >= 1 ? 'checked' : ''} ${avoid ? 'check-avoid' : ''} ${neutral ? 'check-neutral' : ''}`} aria-hidden="true">
+            {value >= 1 ? (avoid ? '!' : neutral ? '•' : '✓') : ''}
           </span>
         </button>
         <MoreButton habit={habit} onEdit={onEdit} />
