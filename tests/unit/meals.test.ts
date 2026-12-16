@@ -52,7 +52,7 @@ describe('étkezésekből számolt változók', () => {
       habitEntries: [],
       journalEntries: [
         j('2026-12-01', [meal('breakfast', 'good', '08:00'), meal('snack', 'poor', '16:00', ['sweet'])]),
-        j('2026-12-02', [meal('breakfast', 'skipped', null), meal('dinner', 'ok', '19:00')]),
+        j('2026-12-02', [meal('breakfast', 'skipped', null), meal('dinner', 'ok', '19:00', ['c:Laktózos'])]),
       ],
       journalMetrics: [],
       tags: [],
@@ -69,5 +69,7 @@ describe('étkezésekből számolt változók', () => {
     expect(t.values['computed:mealSkipped']).toEqual([0, 1, null]);
     expect(t.values['mealTag:sweet']).toEqual([1, 0, null]);
     expect(t.values['mealTag:veg']).toBeUndefined();
+    expect(t.values['mealTag:c:Laktózos']).toEqual([0, 1, null]);
+    expect(t.variables.find((v) => v.id === 'mealTag:c:Laktózos')?.label).toBe('Étkezés: laktózos');
   });
 });

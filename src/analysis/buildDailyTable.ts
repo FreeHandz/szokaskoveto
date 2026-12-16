@@ -1,4 +1,4 @@
-import { MEAL_TAGS } from '../db/meals';
+import { MEAL_TAGS, mealTagLabel } from '../db/meals';
 // Napi táblázat: egy sor = egy nap, egy oszlop = egy változó (SPEC.md → Elemzés, 1. pont).
 // Tiszta függvény: csak a bemeneti adatokból számol, így Web Workerben és tesztben is fut.
 import type { Habit, HabitEntry, HealthDaily, JournalEntry, JournalMetric, Tag, Todo, MealLog } from '../db/types';
@@ -226,7 +226,11 @@ export function buildDailyTable(raw: RawData, from?: string): DailyTable {
     { id: 'computed:mealSkipped', label: 'Kimaradt főétkezés', kind: 'binary', group: 'computed', antecedent: true, outcome: false },
     mealDays.map((meals) => (meals.length ? (meals.some((x) => x.kind !== 'snack' && x.rating === 'skipped') ? 1 : 0) : null)),
   );
-  for (const [tag, label] of MEAL_TAGS) {
+  // Beépített címkék, majd a bejegyzésekben előforduló saját címkék (törölt saját címke is számít).
+  const tagIds = MEAL_TAGS.map(([t]) => t);
+  for (const meals of mealDays) for (const m of meals) for (const t of m.tags) if (!tagIds.includes(t)) tagIds.push(t);
+  for (const tag of tagIds) {
+    const label = mealTagLabel(tag);
     const series = mealDays.map((meals) => {
       const eaten = meals.filter((x) => x.rating !== 'skipped');
       return eaten.length ? (eaten.some((x) => x.tags.includes(tag)) ? 1 : 0) : null;

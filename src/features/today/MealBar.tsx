@@ -10,14 +10,20 @@ import {
   removeMeal,
   updateMeal,
 } from "../../db/journal";
+import {
+  MEAL_CUSTOM_TAGS_KEY,
+  customTagId,
+  mealTagLabel,
+} from "../../db/meals";
+import { setSetting } from "../../db/repo";
 import type { MealKind, MealLog, MealRating } from "../../db/types";
+import { useSetting } from "../../ui/hooks";
 import { formatHHmm, maskClock, parseClockInput } from "../../lib/day";
 import { Modal } from "../../ui/Modal";
 import { useToast } from "../../ui/Toast";
 
 const MAIN: MealKind[] = ["breakfast", "lunch", "dinner"];
 const RATINGS: MealRating[] = ["good", "ok", "poor", "skipped"];
-const TAG_LABEL = new Map(MEAL_TAGS);
 
 function nowHHmm(): string {
   const d = new Date();
@@ -50,6 +56,9 @@ export function MealBar() {
     null,
   );
   const [timeText, setTimeText] = useState("");
+  const customTags = useSetting<string[]>(MEAL_CUSTOM_TAGS_KEY, []);
+  const [newTag, setNewTag] = useState("");
+  const [editTags, setEditTags] = useState(false);
 
   const current = open
     ? open.id
@@ -101,6 +110,39 @@ export function MealBar() {
     void updateMeal(selectedDate, current.id, { tags });
   };
 
+  const addCustomTag = async () => {
+    const name = newTag.trim().replace(/\s+/g, " ");
+    if (!name || !current) return;
+    const builtin = MEAL_TAGS.find(
+      ([, l]) => l.toLowerCase() === name.toLowerCase(),
+    );
+    const existing = customTags.find(
+      (l) => l.toLowerCase() === name.toLowerCase(),
+    );
+    if (!builtin && !existing)
+      await setSetting(MEAL_CUSTOM_TAGS_KEY, [...customTags, name]);
+    const id = builtin ? builtin[0] : customTagId(existing ?? name);
+    if (!current.tags.includes(id))
+      await updateMeal(selectedDate, current.id, { tags: [...current.tags, id] });
+    setNewTag("");
+  };
+
+  const removeCustomTag = async (label: string) => {
+    await setSetting(
+      MEAL_CUSTOM_TAGS_KEY,
+      customTags.filter((l) => l !== label),
+    );
+    toast.show(
+      `„${label}” címke eltávolítva; a korábbi bejegyzésekben megmarad.`,
+    );
+  };
+
+  const close = () => {
+    setOpen(null);
+    setEditTags(false);
+    setNewTag("");
+  };
+
   return (
     <section className="meal-bar" aria-label="Étkezések">
       <div className="meal-buttons">
@@ -142,7 +184,7 @@ export function MealBar() {
             >
               Nasi {describe(s)}
               {s.tags.length
-                ? ` · ${s.tags.map((t) => TAG_LABEL.get(t) ?? t).join(", ")}`
+                ? ` · ${s.tags.map((t) => mealTagLabel(t)).join(", ")}`
                 : ""}
             </button>
           ))}
@@ -158,7 +200,7 @@ export function MealBar() {
             : ""
         }
         open={!!open}
-        onClose={() => setOpen(null)}
+        onClose={close}
         actions={
           <>
             {current && (
@@ -167,7 +209,7 @@ export function MealBar() {
                 className="btn btn-ghost"
                 onClick={async () => {
                   await removeMeal(selectedDate, current.id);
-                  setOpen(null);
+                  close();
                 }}
               >
                 Törlés
@@ -176,7 +218,7 @@ export function MealBar() {
             <button
               type="button"
               className="btn btn-primary"
-              onClick={() => setOpen(null)}
+              onClick={close}
             >
               Kész
             </button>
@@ -220,7 +262,67 @@ export function MealBar() {
                         {label}
                       </button>
                     ))}
+                    {customTags.map((label) => {
+                      const id = customTagId(label);
+                      return editTags ? (
+                        <button
+                          key={id}
+                          type="button"
+                          className="chip chip-remove"
+                          aria-label={`${label} címke eltávolítása`}
+                          onClick={() => void removeCustomTag(label)}
+                        >
+                          {label} ×
+                        </button>
+                      ) : (
+                        <button
+                          key={id}
+                          type="button"
+                          className={`chip ${current.tags.includes(id) ? "on" : ""}`}
+                          aria-pressed={current.tags.includes(id)}
+                          onClick={() => toggleTag(id)}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                    {!editTags && (
+                      <input
+                        className="chip-input"
+                        type="text"
+                        value={newTag}
+                        placeholder="+ saját"
+                        aria-label="Saját címke hozzáadása"
+                        maxLength={30}
+                        enterKeyHint="done"
+                        onChange={(e) => setNewTag(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            void addCustomTag();
+                          }
+                        }}
+                      />
+                    )}
+                    {!editTags && newTag.trim() && (
+                      <button
+                        type="button"
+                        className="chip on"
+                        onClick={() => void addCustomTag()}
+                      >
+                        Hozzáad
+                      </button>
+                    )}
                   </div>
+                  {customTags.length > 0 && (
+                    <button
+                      type="button"
+                      className="link-btn small"
+                      onClick={() => setEditTags((v) => !v)}
+                    >
+                      {editTags ? "Kész a szerkesztéssel" : "Saját címkék szerkesztése"}
+                    </button>
+                  )}
                 </fieldset>
                 <label className="field-col narrow-field">
                   <span>Időpont</span>

@@ -143,3 +143,20 @@ test('étkezés: értékelés egy koppintással, automatikus időpont, címke; n
   await page.getByRole('radio', { name: 'Kimaradt' }).click();
   await expect(page.getByRole('button', { name: 'Reggeli: kimaradt' })).toBeVisible();
 });
+
+test('étkezés: saját címke felvétele, használata és eltávolítása', async ({ page }) => {
+  await finishOnboarding(page);
+  await page.getByRole('button', { name: 'Vacsora: nincs megadva' }).click();
+  await page.getByRole('radio', { name: 'Közepes' }).click();
+  await page.getByRole('textbox', { name: 'Saját címke hozzáadása' }).fill('Laktózos');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Laktózos' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Kész' }).click();
+  // Új nasinál is ott van a saját címke.
+  await page.getByRole('button', { name: /^Nasi:/ }).click();
+  await page.getByRole('radio', { name: 'Jó' }).click();
+  await expect(page.getByRole('button', { name: 'Laktózos' })).toHaveAttribute('aria-pressed', 'false');
+  await page.getByRole('button', { name: 'Saját címkék szerkesztése' }).click();
+  await page.getByRole('button', { name: 'Laktózos címke eltávolítása' }).click();
+  await expect(page.getByRole('button', { name: /Laktózos/ })).toHaveCount(0);
+});

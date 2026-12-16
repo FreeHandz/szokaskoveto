@@ -13,3 +13,17 @@ export const MEAL_TAGS: Array<[string, string]> = [
   ['overate', 'Túlettem'],
   ['rushed', 'Rohanva ettem'],
 ];
+
+/** Saját címkék a beállításokban (szinkronizált) – a címke azonosítója „c:” + a neve. */
+export const MEAL_CUSTOM_TAGS_KEY = 'mealCustomTags';
+export const CUSTOM_TAG_PREFIX = 'c:';
+const BUILTIN_TAG_LABEL = new Map(MEAL_TAGS);
+
+export function customTagId(label: string): string {
+  return CUSTOM_TAG_PREFIX + label.trim();
+}
+
+/** Bármely tárolt címke-azonosító megjelenítendő neve (törölt saját címkénél is). */
+export function mealTagLabel(id: string): string {
+  return BUILTIN_TAG_LABEL.get(id) ?? (id.startsWith(CUSTOM_TAG_PREFIX) ? id.slice(CUSTOM_TAG_PREFIX.length) : id);
+}

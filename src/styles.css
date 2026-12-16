@@ -2791,3 +2791,13 @@ input[type='password'] {
 .modal .chip-field + .field-col {
   margin-top: 0.75rem;
 }
+
+.chip-field .link-btn {
+  margin-top: 0.5rem;
+  color: var(--muted);
+  text-decoration: underline;
+}
+.chip.chip-remove {
+  border-style: dashed;
+  color: var(--red);
+}
