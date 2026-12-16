@@ -3,6 +3,7 @@
 import { autoSaver } from '../backup/autosave';
 import { ensureDailySnapshot } from '../backup/snapshots';
 import { openAppDatabase } from '../db/db';
+import { dedupeMetricsAndTags } from '../db/dedupe';
 import { getSetting, purgeTrash, setLocal } from '../db/repo';
 import { DEFAULT_DAY_BOUNDARY } from '../lib/day';
 import { requestPersistence } from '../lib/storage';
@@ -15,6 +16,7 @@ export async function bootstrap(): Promise<void> {
   autoSaver.setDayBoundary(boundary);
   await ensureDailySnapshot(db, new Date(), boundary);
   await purgeTrash();
+  await db.transaction('rw', db.journalMetrics, db.tags, db.journalEntries, db.settings, () => dedupeMetricsAndTags(db));
   await autoSaver.init(db);
 
   // Függő mentés azonnali kiírása, ha a lap a háttérbe kerül vagy bezárul.

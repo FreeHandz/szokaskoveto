@@ -28,17 +28,20 @@ const TAGS: Array<Pick<Tag, 'name' | 'group'>> = [
   { name: 'Nagy munkanap', group: 'Munka' },
 ];
 
-/** Csak akkor tölt fel, ha még nincs egyetlen skála és címke sem. */
+/**
+ * Csak akkor tölt fel, ha még nincs egyetlen skála és címke sem. Rögzített azonosítókkal, hogy a több
+ * eszközön létrehozott alapértelmezések szinkronkor egybeessenek, ne duplikálódjanak.
+ */
 export async function seedDefaults(): Promise<void> {
   const db = getDb();
   await db.transaction('rw', db.journalMetrics, db.tags, async () => {
     if ((await db.journalMetrics.count()) === 0) {
       await db.journalMetrics.bulkAdd(
-        METRICS.map((m, i) => ({ ...baseFields(), ...m, min: 1, max: 5, order: i, archivedAt: null })),
+        METRICS.map((m, i) => ({ ...baseFields(), id: `default-metric-${i + 1}`, ...m, min: 1, max: 5, order: i, archivedAt: null })),
       );
     }
     if ((await db.tags.count()) === 0) {
-      await db.tags.bulkAdd(TAGS.map((t) => ({ ...baseFields(), ...t, archivedAt: null })));
+      await db.tags.bulkAdd(TAGS.map((t, i) => ({ ...baseFields(), id: `default-tag-${i + 1}`, ...t, archivedAt: null })));
     }
   });
 }

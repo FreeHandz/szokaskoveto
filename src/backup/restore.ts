@@ -3,6 +3,7 @@ import type { AppDB } from '../db/db';
 import { CURRENT_SCHEMA_VERSION, primaryKeyOf, UNIQUE_KEYS } from '../db/schema';
 import { DATA_TABLES, type BackupData, type DataTableName } from '../db/types';
 import { checksumOf, type BackupFile } from './format';
+import { dedupeMetricsAndTags } from '../db/dedupe';
 import { takeSnapshot } from './snapshots';
 import { migrateBackupData } from './validate';
 
@@ -70,6 +71,8 @@ export async function mergeData(db: AppDB, data: BackupData): Promise<MergeStats
         }
       }
     }
+    // Több eszközön létrehozott azonos nevű skálák és címkék összevonása.
+    await dedupeMetricsAndTags(db);
   });
   return stats;
 }
