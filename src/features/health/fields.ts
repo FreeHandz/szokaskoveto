@@ -1,6 +1,6 @@
 // Az egészség- (Garmin-) mezők leírása, bevitele és ellenőrzése.
 import type { HealthDaily } from '../../db/types';
-import { formatHHmm, parseHHmm } from '../../lib/day';
+import { formatHHmm, parseClockInput } from '../../lib/day';
 
 export type HealthField = 'sleepMinutes' | 'sleepScore' | 'bedTime' | 'wakeTime' | 'restingHr' | 'hrv' | 'avgStress' | 'bodyBatteryMax' | 'steps';
 
@@ -35,7 +35,7 @@ export function parseHealthInput(def: HealthFieldDef, text: string): ParsedField
   const t = text.trim();
   if (!t) return { ok: true, value: null };
   if (def.kind === 'time') {
-    const m = parseHHmm(t.replace('.', ':'));
+    const m = parseClockInput(t);
     return m === null ? { ok: false, error: 'ÓÓ:PP formátum kell (pl. 23:15).' } : { ok: true, value: formatHHmm(m) };
   }
   if (def.kind === 'duration') {

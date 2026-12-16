@@ -88,3 +88,19 @@ export function toLocalNoon(date: string): Date {
   const [y, m, d] = date.split('-').map(Number);
   return new Date(y, m - 1, d, 12, 0, 0);
 }
+
+/**
+ * Óra:perc mező gépelés közbeni formázása számbillentyűzethez: a számjegyek közé magától kerül
+ * a kettőspont („730” → „7:30”, „2315” → „23:15”). Más elválasztóval („7,5”) a szöveg változatlan marad.
+ */
+export function maskClock(text: string): string {
+  if (!/^[\d:]*$/.test(text)) return text;
+  const digits = text.replace(/\D/g, '').slice(0, 4);
+  return digits.length <= 2 ? digits : `${digits.slice(0, -2)}:${digits.slice(-2)}`;
+}
+
+/** Óra:perc szöveg értelmezése bevitelkor: „23” → 23:00, „23.15” → 23:15. */
+export function parseClockInput(text: string): number | null {
+  const t = text.trim().replace(/[.,]/, ':');
+  return parseHHmm(/^\d{1,2}$/.test(t) ? `${t}:00` : t);
+}

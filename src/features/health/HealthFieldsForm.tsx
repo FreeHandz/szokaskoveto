@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { setHealthField } from '../../db/journal';
+import { maskClock } from '../../lib/day';
 import type { HealthDaily } from '../../db/types';
 import { useSetting } from '../../ui/hooks';
 import { ALL_HEALTH_FIELDS, formatHealthValue, HEALTH_FIELDS, healthValue, parseHealthInput, type HealthField, type HealthFieldDef } from './fields';
@@ -50,13 +51,15 @@ function HealthInput({ def, date, row }: { def: HealthFieldDef; date: string; ro
       <input
         id={id}
         type="text"
-        inputMode={def.kind === 'int' ? 'numeric' : 'decimal'}
+        inputMode="numeric"
+        autoComplete="off"
+        enterKeyHint="next"
         placeholder={def.placeholder}
         value={text}
         aria-invalid={!!error}
         aria-describedby={error ? `${id}-err` : undefined}
         onFocus={() => setFocused(true)}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => setText(def.kind === 'int' ? e.target.value : maskClock(e.target.value))}
         onBlur={commit}
         onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
       />

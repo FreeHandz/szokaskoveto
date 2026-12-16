@@ -36,3 +36,14 @@ describe('nap határa', () => {
     expect(isDateString('2026-02-28')).toBe(true);
   });
 });
+
+describe('óra:perc bevitel számbillentyűzetről', () => {
+  it('a kettőspont magától kerül be', async () => {
+    const { maskClock, parseClockInput } = await import('../../src/lib/day');
+    expect(['7', '73', '730', '2315', '23:1', '23:15', '231599'].map(maskClock)).toEqual(['7', '73', '7:30', '23:15', '2:31', '23:15', '23:15']);
+    expect(maskClock('7,5')).toBe('7,5');
+    expect(parseClockInput('23')).toBe(23 * 60);
+    expect(parseClockInput('6.45')).toBe(6 * 60 + 45);
+    expect(parseClockInput('24:00')).toBeNull();
+  });
+});

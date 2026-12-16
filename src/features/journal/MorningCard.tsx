@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { setSleepTimes } from '../../db/journal';
-import { formatHHmm, parseHHmm } from '../../lib/day';
+import { formatHHmm, maskClock, parseClockInput } from '../../lib/day';
 import { HealthFieldsForm } from '../health/HealthFieldsForm';
 import { ScaleRow } from './ScaleRow';
 import { ratedCount, useJournalDay } from './useJournal';
@@ -56,15 +56,16 @@ function TimeInput({ label, value, garmin, onSave }: { label: string; value: str
         placeholder="ÓÓ:PP"
         value={text}
         aria-invalid={error}
-        onChange={(e) => setText(e.target.value)}
+        autoComplete="off"
+        onChange={(e) => setText(maskClock(e.target.value))}
         onBlur={() => {
-          const t = text.trim().replace('.', ':');
+          const t = text.trim();
           if (!t) {
             setError(false);
             if (value) void onSave(null);
             return;
           }
-          const m = parseHHmm(t);
+          const m = parseClockInput(t);
           setError(m === null);
           if (m !== null && formatHHmm(m) !== value) void onSave(formatHHmm(m));
         }}
