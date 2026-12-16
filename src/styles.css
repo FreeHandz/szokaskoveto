@@ -1589,3 +1589,170 @@ input[aria-invalid='true'] {
 input.narrow {
   width: 4rem;
 }
+
+/* ==== 4. mérföldkő: teendők ==== */
+.todo-add {
+  display: flex;
+  gap: 0.5rem;
+}
+.todo-add input {
+  flex: 1;
+  min-width: 0;
+}
+.todo-add.compact {
+  margin-top: 0.4rem;
+}
+.todo-group h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.05rem;
+}
+.todo-group.drop-target {
+  border-color: var(--accent);
+}
+.todo-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.todo {
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border);
+}
+.todo:last-child {
+  border-bottom: none;
+}
+.todo-inner {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 48px;
+  background: var(--surface);
+  position: relative;
+  transition: transform 0.12s;
+}
+.todo.dragging .todo-inner {
+  opacity: 0.5;
+}
+.is-dragging,
+.is-dragging * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+.todo-swipe-bg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 1rem;
+  background: var(--red);
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+.todo .drag-handle {
+  width: 28px;
+}
+.todo-check {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin: 8px;
+  border-radius: 50%;
+  border: 2px solid var(--muted);
+  background: none;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.todo-check:hover {
+  border-color: var(--accent);
+}
+.todo-check.checked {
+  background: var(--green);
+  border-color: var(--green);
+}
+.todo-title {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  padding: 0.6rem 0;
+  cursor: text;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+.todo.is-done .todo-title {
+  text-decoration: line-through;
+  color: var(--muted);
+  cursor: default;
+}
+.todo-title-input {
+  flex: 1;
+  min-width: 0;
+}
+.todo-due {
+  flex: none;
+  font-size: 0.8rem;
+  color: var(--muted);
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+.todo-due.due-overdue {
+  color: var(--red);
+  background: var(--red-bg);
+  font-weight: 600;
+}
+.todo-due.due-today {
+  color: var(--text);
+  font-weight: 600;
+}
+.todo.is-done .todo-due {
+  color: var(--muted);
+  background: var(--surface-2);
+  font-weight: 400;
+}
+.star {
+  flex: none;
+  width: 36px;
+  height: 44px;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 1.15rem;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.star.on {
+  color: var(--yellow);
+}
+.todo .more-btn {
+  position: static;
+  transform: none;
+  flex: none;
+}
+.todo.compact .todo-inner {
+  min-height: 44px;
+}
+.todo.compact .star {
+  width: 24px;
+}
+.drop-line {
+  height: 3px;
+  background: var(--accent);
+  border-radius: 2px;
+  margin: 2px 0;
+}
+.today-todos h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}

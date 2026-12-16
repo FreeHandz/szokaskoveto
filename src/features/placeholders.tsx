@@ -12,7 +12,6 @@ function Placeholder({ title, milestone, text }: { title: string; milestone: num
   );
 }
 
-export const TodoPage = () => <Placeholder title="Teendők" milestone={4} text="Gyors teendőlista: Ma, Később, Kész." />;
 export const InsightsPage = () => (
   <Placeholder title="Elemzés" milestone={5} text="Összefüggések a szokásaid és az állapotod között, a napok számával együtt." />
 );

@@ -65,3 +65,9 @@ Az automatikusan ellenőrzött pontok a táblázat végén.
 1. Nyisd meg az appot a telefonon (pl. `npm run preview -- --host`, majd a gép IP-címe és az 5181-es port).
 2. Este, vagy a `J` billentyűvel / a Ma képernyő kártyájával nyisd meg az esti naplót.
 3. Elvárt: mind a 6 skála, a címkék, a szövegmező és a „Kész” gomb görgetés nélkül látszik. Ha fent látszik a sárga „nincs külső mentés” sáv, az külön sor; beállított mentési mappánál nem jelenik meg.
+
+## 6. Teendők érintőképernyőn
+
+1. Telefonon nyisd meg a Teendők fület, és vegyél fel két feladatot.
+2. A ⋮⋮ fogantyúval húzz egyet a Később csoportba. Elvárt: a lap nem görget el, a kék vonal mutatja a helyet, elengedéskor „Áthelyezve: Később”.
+3. Egy feladatot húzz balra kb. 2 cm-t. Elvárt: piros „Törlés” háttér, elengedve „Kukába téve” és Visszavonás gomb.

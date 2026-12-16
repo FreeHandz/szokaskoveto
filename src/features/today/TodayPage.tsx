@@ -1,6 +1,7 @@
 import { useDate } from '../../app/DateContext';
 import { formatDayLong } from '../../lib/format';
 import { TodayHabits } from '../habits/TodayHabits';
+import { TodayTodos } from '../todos/TodayTodos';
 import { EveningPrompt, MorningPrompt, PastMorningPrompt } from '../journal/JournalPrompts';
 
 export function TodayPage() {
@@ -15,6 +16,7 @@ export function TodayPage() {
       <PastMorningPrompt />
       <EveningPrompt />
       <TodayHabits />
+      <TodayTodos />
     </div>
   );
 }

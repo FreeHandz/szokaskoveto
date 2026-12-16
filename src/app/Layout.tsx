@@ -47,6 +47,7 @@ export function Layout() {
       else if (e.key === 'ArrowRight') nextDay();
       else if (e.key === 't' || e.key === 'T') goToday();
       else if (e.key === 'j' || e.key === 'J') navigate('/naplo/esti');
+      else if (e.key === 'n' || e.key === 'N') navigate('/teendok', { state: { focusAdd: Date.now() } });
       else return;
       e.preventDefault();
     };
