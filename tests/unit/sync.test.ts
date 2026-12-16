@@ -4,6 +4,7 @@ import { SCHEMA_VERSIONS } from '../../src/db/schema';
 import { decryptText, encryptText, WrongPassphraseError } from '../../src/sync/crypto';
 import { ConflictError, githubStore, parseRepo, type RemoteFile, type RemoteStore } from '../../src/sync/github';
 import { syncOnce } from '../../src/sync/sync';
+import { docStore, PART_CHARS, splitParts, type DocBackend, type Meta } from '../../src/sync/firestoreStore';
 import { entry, habit } from './helpers';
 
 /** Memóriában futó tároló, sha-ellenőrzéssel (mint a GitHub). */
@@ -156,5 +157,47 @@ describe('GitHub-tároló', () => {
 
     const unauthorized = githubStore({ repo: 'me/data', token: 'tok' }, (async () => new Response('', { status: 401 })) as typeof fetch);
     await expect(unauthorized.get()).rejects.toThrow(/token/);
+  });
+});
+
+describe('Firestore-tároló (Google-fiók)', () => {
+  /** Memóriás háttér, a Firestore tranzakció rev-ellenőrzésével. */
+  function memBackend() {
+    const state = { meta: null as Meta | null, parts: [] as string[], writes: 0 };
+    const backend: DocBackend = {
+      async readAll() {
+        return { meta: state.meta && { ...state.meta }, parts: state.parts.slice(0, state.meta?.parts ?? 0) };
+      },
+      async write(expected, parts) {
+        if ((state.meta?.rev ?? null) !== expected) return false;
+        state.parts = parts.slice();
+        state.meta = { rev: (state.meta?.rev ?? 0) + 1, parts: parts.length };
+        state.writes++;
+        return true;
+      },
+    };
+    return { state, backend };
+  }
+
+  it('darabolás: összefűzve visszaadja az eredetit', () => {
+    expect(splitParts('abcdefg', 3)).toEqual(['abc', 'def', 'g']);
+    expect(splitParts('')).toEqual(['']);
+  });
+
+  it('két eszköz szinkronja darabolt, titkosított fájllal; ütközésnél a régi rev-re írás elutasítva', async () => {
+    const { state, backend } = memBackend();
+    const store = docStore(backend, () => 'teszt');
+    const a = await device();
+    const b = await device();
+    const long = Array.from({ length: PART_CHARS / 6 }, () => Math.random().toString(36).slice(2, 10)).join('');
+    await a.habits.add(habit({ id: 'h1', name: 'Edzés', why: long }));
+    await syncOnce(a, store, opts('A'));
+    expect(state.meta!.parts).toBeGreaterThan(1);
+    await b.habits.add(habit({ id: 'h2', name: 'Olvasás' }));
+    await syncOnce(b, store, opts('B', false));
+    await syncOnce(a, store, opts('A'));
+    for (const db of [a, b]) expect((await db.habits.toArray()).map((h) => h.name).sort()).toEqual(['Edzés', 'Olvasás']);
+    expect((await a.habits.get('h1'))!.why).toBe(long);
+    await expect(store.put('x', '0', 'm')).rejects.toBeInstanceOf(ConflictError);
   });
 });

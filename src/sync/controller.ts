@@ -3,12 +3,21 @@ import { useEffect } from 'react';
 import { getDb } from '../db/db';
 import { getLocal, setLocal } from '../db/repo';
 import { useLocal } from '../ui/hooks';
+import { docStore, firestoreBackend } from './firestoreStore';
 import { githubStore, type RemoteStore } from './github';
+import { currentGoogleUser } from './googleAuth';
 import { syncOnce, type SyncResult } from './sync';
 
+export type SyncProvider = 'google' | 'github';
+
 export interface SyncConfig {
+  /** Hiányzik a korábbi (csak GitHubos) beállításoknál. */
+  provider?: SyncProvider;
   repo: string;
   token: string;
+  /** Google: a bejelentkezett fiók (megjelenítéshez és ellenőrzéshez). */
+  uid?: string;
+  email?: string | null;
   passphrase: string | null;
   device: string;
   /** Megtörtént-e már az első egyesítés ezen az eszközön. */
@@ -32,10 +41,16 @@ export function defaultDeviceName(): string {
 }
 
 let running: Promise<SyncResult | null> | null = null;
-let storeFactory: (cfg: SyncConfig) => RemoteStore = (cfg) => githubStore({ repo: cfg.repo, token: cfg.token });
+let storeFactory: (cfg: SyncConfig) => Promise<RemoteStore> = async (cfg) => {
+  if (cfg.provider !== 'google') return githubStore({ repo: cfg.repo, token: cfg.token });
+  const user = await currentGoogleUser();
+  if (!user) throw new Error('Nem vagy bejelentkezve a Google-fiókoddal ezen az eszközön. Jelentkezz be újra a Szinkron beállításainál.');
+  if (cfg.uid && user.uid !== cfg.uid) throw new Error('Másik Google-fiókkal vagy bejelentkezve, mint amivel a szinkront beállítottad.');
+  return docStore(await firestoreBackend(user.uid), () => cfg.device);
+};
 
 /** Csak teszteknek: saját tároló a GitHub helyett. */
-export function setStoreFactory(f: (cfg: SyncConfig) => RemoteStore) {
+export function setStoreFactory(f: (cfg: SyncConfig) => Promise<RemoteStore>) {
   storeFactory = f;
 }
 
@@ -57,7 +72,7 @@ export function runSync(): Promise<SyncResult | null> {
     const at = new Date().toISOString();
     await setStatus({ running: true, lastAttemptAt: at });
     try {
-      const r = await syncOnce(getDb(), storeFactory(cfg), { passphrase: cfg.passphrase, device: cfg.device, joined: cfg.joined });
+      const r = await syncOnce(getDb(), await storeFactory(cfg), { passphrase: cfg.passphrase, device: cfg.device, joined: cfg.joined });
       if (!cfg.joined) await setLocal('syncConfig', { ...cfg, joined: true });
       await setStatus({
         running: false,
@@ -67,13 +82,23 @@ export function runSync(): Promise<SyncResult | null> {
       });
       return r;
     } catch (e) {
-      await setStatus({ running: false, lastError: e instanceof Error ? e.message : String(e) });
+      await setStatus({ running: false, lastError: describeError(e) });
       return null;
     }
   })().finally(() => {
     running = null;
   });
   return running;
+}
+
+/** A Firebase hibakódjainak érthető magyarázata. */
+export function describeError(e: unknown): string {
+  const code = (e as { code?: string })?.code ?? '';
+  if (code === 'permission-denied') return 'A Firebase elutasította a hozzáférést: ellenőrizd a Firestore biztonsági szabályait, vagy jelentkezz be újra.';
+  if (code === 'unavailable') return 'A szinkronszerver átmenetileg nem érhető el; később újra próbálom.';
+  if (code === 'not-found' || code === 'failed-precondition') return 'A Firestore-adatbázis még nincs létrehozva a Firebase-projektben.';
+  if (code === 'unauthenticated') return 'Lejárt a Google-bejelentkezés. Jelentkezz be újra a Szinkron beállításainál.';
+  return e instanceof Error ? e.message : String(e);
 }
 
 const DEBOUNCE_MS = 15_000;
