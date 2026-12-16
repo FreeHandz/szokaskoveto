@@ -1,0 +1,168 @@
+// Az adatmodell típusai (SPEC.md → Adatmodell).
+// Minden rekord: id (UUID), createdAt, updatedAt, deletedAt (null, ha él).
+
+export interface BaseRecord {
+  id: string;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+}
+
+export type HabitType = 'binary' | 'quantity' | 'duration';
+export type HabitPolarity = 'build' | 'avoid';
+export type TimeOfDay = 'morning' | 'day' | 'evening' | 'anytime';
+
+export type HabitSchedule =
+  | { kind: 'daily' }
+  | { kind: 'days'; days: number[] } // 0 = hétfő … 6 = vasárnap
+  | { kind: 'timesPerWeek'; timesPerWeek: number };
+
+export interface Habit extends BaseRecord {
+  name: string;
+  type: HabitType;
+  polarity: HabitPolarity;
+  unit: string | null;
+  step: number | null;
+  target: number | null;
+  targetPeriod: 'day' | 'week';
+  schedule: HabitSchedule;
+  timeOfDay: TimeOfDay;
+  color: string;
+  icon: string | null;
+  order: number;
+  archivedAt: string | null;
+  /** Automatikusan számolt szokás azonosítója (pl. 'bedtimeOnTime'), különben null. */
+  auto?: string | null;
+}
+
+export interface HabitEntry extends BaseRecord {
+  habitId: string;
+  date: string;
+  value: number;
+  note: string | null;
+}
+
+export interface Timer extends BaseRecord {
+  habitId: string;
+  date: string;
+  startedAt: string;
+}
+
+export type JournalKind = 'evening' | 'morning';
+
+export interface JournalMetric extends BaseRecord {
+  name: string;
+  kind: JournalKind;
+  min: number;
+  max: number;
+  lowLabel: string;
+  highLabel: string;
+  invert: boolean;
+  order: number;
+  archivedAt: string | null;
+}
+
+export interface JournalEntry extends BaseRecord {
+  date: string;
+  kind: JournalKind;
+  ratings: Record<string, number>;
+  tagIds: string[];
+  text: string;
+  bedTime: string | null;
+  wakeTime: string | null;
+}
+
+export interface Tag extends BaseRecord {
+  name: string;
+  group: string;
+  archivedAt: string | null;
+}
+
+export type HealthSource = 'manual' | 'csv' | 'auto';
+
+export interface HealthDaily extends BaseRecord {
+  date: string;
+  sleepMinutes: number | null;
+  sleepScore: number | null;
+  bedTime: string | null;
+  wakeTime: string | null;
+  restingHr: number | null;
+  hrv: number | null;
+  avgStress: number | null;
+  bodyBatteryMax: number | null;
+  steps: number | null;
+  sources: Partial<Record<string, HealthSource>>;
+}
+
+export interface Todo extends BaseRecord {
+  title: string;
+  status: 'open' | 'done';
+  bucket: 'today' | 'later';
+  dueDate: string | null;
+  priority: 'normal' | 'high';
+  order: number;
+  completedAt: string | null;
+}
+
+/** Kulcs–érték beállítás. A kulcs az elsődleges kulcs, de a többi rekordhoz hasonlóan van id-ja is. */
+export interface Setting extends BaseRecord {
+  key: string;
+  value: unknown;
+}
+
+/** A mentésbe kerülő táblák adatai. */
+export interface BackupData {
+  habits: Habit[];
+  habitEntries: HabitEntry[];
+  timers: Timer[];
+  journalMetrics: JournalMetric[];
+  journalEntries: JournalEntry[];
+  tags: Tag[];
+  healthDaily: HealthDaily[];
+  todos: Todo[];
+  settings: Setting[];
+}
+
+export type DataTableName = keyof BackupData;
+
+export const DATA_TABLES: DataTableName[] = [
+  'habits',
+  'habitEntries',
+  'timers',
+  'journalMetrics',
+  'journalEntries',
+  'tags',
+  'healthDaily',
+  'todos',
+  'settings',
+];
+
+export const TABLE_LABELS: Record<DataTableName, string> = {
+  habits: 'Szokások',
+  habitEntries: 'Szokásbejegyzések',
+  timers: 'Futó stopperek',
+  journalMetrics: 'Naplóskálák',
+  journalEntries: 'Naplóbejegyzések',
+  tags: 'Címkék',
+  healthDaily: 'Egészségadatok',
+  todos: 'Teendők',
+  settings: 'Beállítások',
+};
+
+export interface Snapshot {
+  id: string;
+  takenAt: string;
+  reason: SnapshotReason;
+  data: BackupData;
+  checksum: string;
+  counts: Record<DataTableName, number>;
+  schemaVersion: number;
+}
+
+export type SnapshotReason = 'daily' | 'before-import' | 'before-restore' | 'before-migration' | 'manual';
+
+/** Csak ezen a gépen érvényes állapot, nem kerül mentésbe (pl. mappa-engedély). */
+export interface LocalStateRow {
+  key: string;
+  value: unknown;
+}

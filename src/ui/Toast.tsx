@@ -1,0 +1,61 @@
+import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
+
+interface ToastItem {
+  id: number;
+  message: string;
+  undo?: () => void | Promise<void>;
+  tone?: 'info' | 'error';
+}
+
+interface ToastApi {
+  /** Rövid üzenet; ha van undo, 5 másodpercig „Visszavonás” gombbal. */
+  show: (message: string, options?: { undo?: ToastItem['undo']; tone?: ToastItem['tone']; durationMs?: number }) => void;
+}
+
+const Ctx = createContext<ToastApi | null>(null);
+
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [items, setItems] = useState<ToastItem[]>([]);
+  const nextId = useRef(1);
+
+  const dismiss = useCallback((id: number) => setItems((xs) => xs.filter((x) => x.id !== id)), []);
+
+  const show = useCallback<ToastApi['show']>(
+    (message, options = {}) => {
+      const id = nextId.current++;
+      setItems((xs) => [...xs.slice(-2), { id, message, undo: options.undo, tone: options.tone }]);
+      setTimeout(() => dismiss(id), options.durationMs ?? (options.undo ? 5000 : 3500));
+    },
+    [dismiss],
+  );
+
+  return (
+    <Ctx.Provider value={{ show }}>
+      {children}
+      <div className="toasts" role="status" aria-live="polite">
+        {items.map((t) => (
+          <div key={t.id} className={`toast ${t.tone === 'error' ? 'toast-error' : ''}`}>
+            <span>{t.message}</span>
+            {t.undo && (
+              <button
+                className="toast-undo"
+                onClick={async () => {
+                  dismiss(t.id);
+                  await t.undo?.();
+                }}
+              >
+                Visszavonás
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+    </Ctx.Provider>
+  );
+}
+
+export function useToast(): ToastApi {
+  const v = useContext(Ctx);
+  if (!v) throw new Error('ToastProvider hiányzik');
+  return v;
+}

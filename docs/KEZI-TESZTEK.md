@@ -1,0 +1,59 @@
+# Kézi tesztek – adatbiztonság
+
+A mappába mentés natív mappaválasztót és böngészőengedélyt használ, ezeket a Playwright nem tudja kezelni. A logikát egységtesztek fedik (`tests/unit/folder.test.ts`, memóriában futó mappával); ez a lista a valódi böngészőben való ellenőrzésre szolgál. Asztali Chrome-ban vagy Edge-ben, `npm run preview` után (http://localhost:5181).
+
+Az automatikusan ellenőrzött pontok a táblázat végén.
+
+## 1. Mappa kiválasztása és automatikus mentés
+
+1. Nyiss egy új, üres mappát (pl. `Dokumentumok\SzokasMentes-teszt`).
+2. Első indításkor: Kezdjük → Mappa kiválasztása → a teszt mappa → engedélyezés.
+3. Elvárt: a mappában megjelenik a `latest.json` és a `daily/backup-<mai nap>.json`; a fejléc jelzője zöld, „Mentve”.
+4. Beállítások → Téma → Sötét. Várj 5 másodpercet.
+5. Elvárt: a `latest.json` módosítási ideje frissül.
+
+## 2. Helyreállítás törölt böngészőadatok után
+
+1. Az 1. pont után: Mentések → Pillanatkép most (hogy legyen több rekord), majd várj 5 mp-et.
+2. Böngésző: F12 → Application → Storage → **Clear site data** (vagy a webhely adatainak törlése a beállításokban).
+3. Töltsd újra az oldalt. Elvárt: újra az üdvözlő képernyő.
+4. Kezdjük → Mappa kiválasztása → **ugyanaz** a mappa.
+5. Elvárt: „Korábbi mentés” előnézet a rekordszámokkal → Visszaállítás → az app a korábbi beállításokkal (pl. sötét téma) indul.
+
+## 3. Engedély újrakérése
+
+1. Zárd be a böngészőt teljesen, majd nyisd meg újra az appot.
+2. Elvárt: ha a böngésző újra engedélyt kér, sárga sáv „Mentés folytatása” gombbal; a jelző sárga.
+3. Kattints a gombra, engedélyezd. Elvárt: a sáv eltűnik, a jelző zöld.
+
+## 4. Biztonsági fék
+
+1. Legyen a mappában egy `latest.json` legalább ~20 rekorddal (a 2. mérföldkőtől szokásbejegyzésekkel könnyű; addig: Import egy nagyobb exportfájlból, „Egyesítés”).
+2. Mentések → Import egy kis fájlból (pl. egyetlen teendőt tartalmazó export) → **Csere**.
+3. Elvárt: piros jelző és sáv „Biztonsági fék…” szöveggel; a `latest.json` NEM változik, a `blokkolt/` mappában új fájl van.
+4. Döntés… → Mégse: semmi nem változik. Döntés… → Igen, felülírom: a `latest.json` felülíródik, a jelző zöld.
+5. Az import utáni „Visszavonás” (vagy a „Import előtt” pillanatkép visszaállítása) visszahozza a korábbi adatokat.
+
+## 5. Megszakadt írás
+
+1. Mentés közben (pl. a Mentés most gomb után azonnal) zárd be a lapot.
+2. Elvárt: a `latest.json` vagy a régi, vagy az új, érvényes tartalmat tartalmazza; ha `latest.tmp.json` is maradt, a következő induláskor az app a kettő közül az érvényeset használja.
+
+## 6. Más böngésző (Firefox / Safari)
+
+1. Nyisd meg az appot Firefoxban.
+2. Elvárt: az első indításkor a mappaválasztás helyett tájékoztatás; a fejléc alatt sárga sáv „Még nem készült külső mentés” és „Export letöltése” gomb.
+3. Export után a sáv eltűnik, és 7 nap múlva jelenik meg újra.
+
+## Automatikusan ellenőrzött elfogadási kritériumok
+
+| Kritérium | Hol |
+|---|---|
+| A böngészőadatok törlése után a mappából egy lépésben helyreáll | `folder.test.ts` › „böngészőadatok törlése után…” + kézi 2. pont |
+| Sérült, csonka vagy ismeretlen sémaverziójú fájl importja semmit nem módosít | `backup.test.ts` › „hibás fájlok importja…”, `foundation.spec.ts` |
+| Import és visszaállítás előtt pillanatkép készül, és visszatölthető | `backup.test.ts` › „import előtt pillanatkép készül…”, `foundation.spec.ts` |
+| Jelentősen kisebb adatbázis nem írja felül a latest.json-t | `folder.test.ts` › „biztonsági fék…” + kézi 4. pont |
+| Export → üres adatbázis → import után rekordról rekordra azonos | `backup.test.ts` › „körkörös teszt”, `foundation.spec.ts` |
+| Minden sémamigrációt teszt ellenőriz | `migrations.test.ts` |
+| A módosítás újratöltés után is megvan | `foundation.spec.ts` (a szokásbejelölésre a 2. mérföldkőben bővül) |
+| Futó stopper újratöltés után helyes idővel fut tovább | 2. mérföldkő |

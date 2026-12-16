@@ -1,0 +1,66 @@
+# Szokáskövető
+
+Offline-first személyes webapp: szokáskövető esti naplóval, TODO lista és összefüggés-elemzés. Minden adat a saját gépeden marad (IndexedDB + választott mentési mappa). A teljes specifikáció: [SPEC.md](SPEC.md).
+
+## Állapot
+
+| Mérföldkő | Tartalom | Állapot |
+|---|---|---|
+| 1. Alapok és mentés | projektváz, Dexie-séma és migrációk, navigáció, nap határa, tartós tárhely, pillanatképek, mappába mentés, export/import, visszaállítás, mentésjelző, Kuka | kész |
+| 2. Szokások | | következik |
+| 3. Napló és egészségadatok | | |
+| 4. TODO | | |
+| 5. Elemzés | | |
+| 6. Garmin-import | | |
+
+## Indítás
+
+Node.js 20 kell.
+
+```powershell
+npm install
+npm run dev        # http://localhost:5180
+```
+
+Éles build és helyi futtatás (PWA-ként telepíthető):
+
+```powershell
+npm run build
+npm run preview    # http://localhost:5181
+```
+
+Az automatikus mappába mentés csak asztali **Chrome-ban vagy Edge-ben** működik. Más böngészőben az app exportra emlékeztet.
+
+## Tesztek
+
+```powershell
+npm test           # Vitest egységtesztek (logika, mentés, migrációk)
+npm run test:e2e   # Playwright fő folyamatok a telepített Edge-dzsel (build + preview)
+npm run typecheck
+```
+
+A mappába mentés kézi ellenőrzése: [docs/KEZI-TESZTEK.md](docs/KEZI-TESZTEK.md).
+
+## Szerkezet
+
+- `src/db/` – Dexie-séma (`schema.ts`, számozott verziók), megnyitás migráció előtti pillanatképpel (`db.ts`), adatelérés (`repo.ts`), alapadatok (`defaults.ts`). A UI csak ezeken keresztül ír.
+- `src/backup/` – mentésfájl formátuma és SHA-256 (`format.ts`), Zod-ellenőrzés (`validate.ts`), pillanatképek (`snapshots.ts`), import/visszaállítás (`restore.ts`), mappa (`folder.ts`), automatikus mentés (`autosave.ts`), export (`export.ts`).
+- `src/lib/` – nap határa és dátumok (`day.ts`, Europe/Budapest), formázás, tartós tárhely.
+- `src/app/` – indítás, útvonalak, elrendezés, dátumváltó.
+- `src/features/` – modulonként a felület (most: beállítások, mentések, kuka, első indítás).
+- `tests/unit/`, `tests/e2e/` – tesztek.
+
+## Adatbiztonság röviden
+
+1. Minden módosítás azonnal, tranzakcióban kerül az IndexedDB-be.
+2. Első indításkor tartós tárhely kérése (`navigator.storage.persist()`).
+3. Napi belső pillanatkép, valamint minden import, visszaállítás és sémamigráció előtt; az utolsó 30 marad.
+4. Mappába mentés: változás után ≤5 mp-cel `latest.json` (tmp-fájlon át, visszaolvasással ellenőrizve), naponta `daily/backup-YYYY-MM-DD.json` (90 nap, utána havonta egy).
+5. Biztonsági fék: >20%-kal kevesebb rekord esetén a `latest.json` nem íródik felül, az új állapot a `blokkolt/` mappába kerül, és az app rákérdez.
+6. Soft delete: semmi nem törlődik azonnal, a Kukából 30 napig visszaállítható.
+
+## Új sémaverzió felvétele
+
+1. Új elem a `SCHEMA_VERSIONS` lista végén (`src/db/schema.ts`), szükség esetén `upgrade` függvénnyel.
+2. Ha a mentésfájl adatait is át kell alakítani: lépés a `migrateBackupData` függvényben (`src/backup/validate.ts`).
+3. Teszt a `tests/unit/migrations.test.ts`-be az előző verzió minta-adatbázisával.

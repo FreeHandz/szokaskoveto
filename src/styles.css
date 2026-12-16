@@ -1,0 +1,643 @@
+/* Nyugodt, letisztult stílus; világos/sötét téma a rendszer szerint vagy kézzel. */
+:root {
+  --bg: #f6f5f2;
+  --surface: #ffffff;
+  --surface-2: #f0efeb;
+  --text: #1f2421;
+  --muted: #5f6661;
+  --border: #e2e0da;
+  --accent: #2f6f5e;
+  --accent-contrast: #ffffff;
+  --accent-soft: #e3efe9;
+  --green: #2e8b57;
+  --yellow: #c58b00;
+  --red: #c0392b;
+  --yellow-bg: #fff6dc;
+  --red-bg: #fdecea;
+  --radius: 14px;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 2px 8px rgba(0, 0, 0, 0.04);
+  --nav-h: 64px;
+  color-scheme: light;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--bg);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #141716;
+    --surface: #1d2120;
+    --surface-2: #252a28;
+    --text: #e9ece9;
+    --muted: #a3aba6;
+    --border: #313735;
+    --accent: #6cc0a5;
+    --accent-contrast: #0e1513;
+    --accent-soft: #1f3530;
+    --green: #5ccf8d;
+    --yellow: #e8b839;
+    --red: #ff7a6b;
+    --yellow-bg: #3a3214;
+    --red-bg: #40201c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme='dark'] {
+  --bg: #141716;
+  --surface: #1d2120;
+  --surface-2: #252a28;
+  --text: #e9ece9;
+  --muted: #a3aba6;
+  --border: #313735;
+  --accent: #6cc0a5;
+  --accent-contrast: #0e1513;
+  --accent-soft: #1f3530;
+  --green: #5ccf8d;
+  --yellow: #e8b839;
+  --red: #ff7a6b;
+  --yellow-bg: #3a3214;
+  --red-bg: #40201c;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-width: 320px;
+}
+h1 {
+  font-size: 1.5rem;
+  margin: 0;
+}
+h2 {
+  font-size: 1.05rem;
+  margin: 0 0 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+p {
+  margin: 0.4rem 0;
+}
+code {
+  font-size: 0.85em;
+  background: var(--surface-2);
+  padding: 0.05em 0.3em;
+  border-radius: 4px;
+}
+a {
+  color: var(--accent);
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.muted {
+  color: var(--muted);
+}
+.small {
+  font-size: 0.85rem;
+}
+.error {
+  color: var(--red);
+}
+.skip-link {
+  position: absolute;
+  left: -999px;
+}
+.skip-link:focus {
+  left: 8px;
+  top: 8px;
+  z-index: 100;
+  background: var(--surface);
+  padding: 0.5rem;
+}
+
+/* ---- Elrendezés: mobilon alsó fülsor, asztalin bal oldali menü ---- */
+.app {
+  min-height: 100dvh;
+}
+.main-col {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
+}
+.nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: calc(var(--nav-h) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  display: flex;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  z-index: 20;
+}
+.nav-brand {
+  display: none;
+}
+.nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 44px;
+  font-size: 0.72rem;
+  color: var(--muted);
+  text-decoration: none;
+}
+.nav-item.active {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+@media (min-width: 900px) {
+  .main-col {
+    margin-left: 220px;
+    padding-bottom: 0;
+  }
+  .nav {
+    top: 0;
+    right: auto;
+    width: 220px;
+    height: auto;
+    flex-direction: column;
+    border-top: none;
+    border-right: 1px solid var(--border);
+    padding: 1rem 0.75rem;
+    gap: 2px;
+  }
+  .nav-brand {
+    display: block;
+    font-weight: 700;
+    color: var(--accent);
+    padding: 0.25rem 0.75rem 1rem;
+  }
+  .nav-item {
+    flex: none;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 0.75rem;
+    padding: 0.6rem 0.75rem;
+    border-radius: 10px;
+    font-size: 0.95rem;
+  }
+  .nav-item.active {
+    background: var(--accent-soft);
+  }
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  padding-top: calc(0.5rem + env(safe-area-inset-top));
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+}
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.content {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0.75rem;
+  outline: none;
+}
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.page-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+}
+
+/* ---- Dátumváltó ---- */
+.date-switcher {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.date-label {
+  min-height: 44px;
+  min-width: 7rem;
+  padding: 0 0.5rem;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.date-label:not(.is-today) {
+  color: var(--accent);
+}
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  background: none;
+  color: var(--text);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.icon-btn:hover:not(:disabled),
+.date-label:hover {
+  background: var(--surface-2);
+}
+.icon-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+/* ---- Mentésjelző ---- */
+.backup-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.85rem;
+}
+.backup-indicator:hover {
+  background: var(--surface-2);
+}
+.dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--muted);
+  flex: none;
+}
+.level-green .dot,
+.dot.level-green {
+  background: var(--green);
+}
+.level-yellow .dot,
+.dot.level-yellow {
+  background: var(--yellow);
+}
+.level-red .dot,
+.dot.level-red {
+  background: var(--red);
+}
+@media (max-width: 420px) {
+  .backup-indicator-text {
+    display: none;
+  }
+}
+
+/* ---- Sávok ---- */
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.6rem 0.9rem;
+  font-size: 0.92rem;
+  border-bottom: 1px solid var(--border);
+}
+.page .banner {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.banner-yellow {
+  background: var(--yellow-bg);
+}
+.banner-red {
+  background: var(--red-bg);
+}
+
+/* ---- Kártyák, listák ---- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+  box-shadow: var(--shadow);
+}
+.card.empty {
+  text-align: center;
+  padding: 2rem 1rem;
+}
+.list {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+}
+.card.list {
+  margin: 0;
+  padding: 0.25rem 1rem;
+}
+.list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 48px;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.list-row:last-child {
+  border-bottom: none;
+}
+.badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  vertical-align: middle;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+.row-tight {
+  display: flex;
+  gap: 0.25rem;
+  flex: none;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+.kv {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0.5rem 0;
+}
+.kv dt {
+  color: var(--muted);
+}
+.kv dd {
+  margin: 0;
+}
+.counts {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.9rem;
+  margin: 0.5rem 0;
+}
+.counts td {
+  padding: 0.2rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.settings-links {
+  padding: 0.25rem 0;
+}
+.settings-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  min-height: 56px;
+  color: var(--text);
+  text-decoration: none;
+  border-bottom: 1px solid var(--border);
+}
+.settings-link:last-child {
+  border-bottom: none;
+}
+.settings-link > span {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.settings-link .chev {
+  color: var(--muted);
+}
+.settings-link:hover {
+  background: var(--surface-2);
+}
+
+/* ---- Gombok, mezők ---- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0 1rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.btn:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+.btn-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 88%, black);
+}
+.btn-danger {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+.btn-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--red) 88%, black);
+}
+.btn-ghost {
+  border-color: transparent;
+  background: transparent;
+}
+.btn-small {
+  min-height: 40px;
+  padding: 0 0.75rem;
+  font-size: 0.9rem;
+}
+.btn-large {
+  min-height: 52px;
+  font-size: 1.05rem;
+}
+.field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+input[type='time'],
+input[type='text'],
+input[type='number'] {
+  min-height: 44px;
+  padding: 0 0.6rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.segmented {
+  display: inline-flex;
+  background: var(--surface-2);
+  border-radius: 12px;
+  padding: 3px;
+}
+.segmented button {
+  min-height: 40px;
+  padding: 0 1rem;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.segmented button.active {
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  font-weight: 600;
+}
+
+/* ---- Modális ablak, értesítések ---- */
+.modal {
+  border: none;
+  border-radius: var(--radius);
+  padding: 0;
+  max-width: min(520px, calc(100vw - 24px));
+  width: 100%;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+}
+.modal::backdrop {
+  background: rgba(0, 0, 0, 0.4);
+}
+.modal-body {
+  padding: 1.25rem;
+}
+.modal-body h2 {
+  font-size: 1.2rem;
+}
+.modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+.toasts {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--nav-h) + 12px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  z-index: 50;
+  width: min(480px, calc(100vw - 24px));
+}
+@media (min-width: 900px) {
+  .toasts {
+    bottom: 24px;
+    left: calc(50% + 110px);
+  }
+}
+.toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 0.6rem 0.6rem 1rem;
+  border-radius: 12px;
+  background: #222826;
+  color: #f2f4f3;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  min-height: 48px;
+}
+.toast-error {
+  background: #7a2318;
+}
+.toast-undo {
+  min-height: 40px;
+  padding: 0 0.75rem;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #9fe0c8;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---- Első indítás, végzetes hiba ---- */
+.onboarding,
+.fatal {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+.fatal {
+  max-width: 560px;
+  margin: 0 auto;
+  place-items: initial;
+  align-content: center;
+}
+.onboarding-card {
+  max-width: 520px;
+  width: 100%;
+  padding: 1.5rem;
+}
+.onboarding-card h1 {
+  margin-bottom: 0.5rem;
+}
+.lead {
+  font-size: 1.1rem;
+  margin-bottom: 1.25rem;
+}
