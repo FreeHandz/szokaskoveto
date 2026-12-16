@@ -237,16 +237,24 @@ export function HabitFormPage() {
             </div>
           )}
           {s.kind === 'timesPerWeek' && (
-            <label className="field">
-              <span>Alkalom hetente</span>
-              <input
-                type="number"
-                min={1}
-                max={7}
-                value={s.timesPerWeek}
-                onChange={(e) => set('schedule', { kind: 'timesPerWeek', timesPerWeek: Math.min(7, Math.max(1, Number(e.target.value) || 1)) })}
-              />
-            </label>
+            <div className="field-col">
+              <span id="times-per-week-label">Alkalom hetente</span>
+              <div className="segmented" role="radiogroup" aria-labelledby="times-per-week-label">
+                {[1, 2, 3, 4, 5, 6, 7].map((n) => (
+                  <button
+                    type="button"
+                    key={n}
+                    role="radio"
+                    aria-checked={s.timesPerWeek === n}
+                    aria-label={`Hetente ${n}×`}
+                    className={s.timesPerWeek === n ? 'active' : ''}
+                    onClick={() => set('schedule', { kind: 'timesPerWeek', timesPerWeek: n })}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+            </div>
           )}
         </fieldset>
 

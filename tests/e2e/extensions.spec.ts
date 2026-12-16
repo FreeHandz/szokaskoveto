@@ -95,3 +95,14 @@ test.describe('iPhone Safariban', () => {
     await expect(hint).toHaveCount(0);
   });
 });
+
+test('heti N-szer: bármelyik szám 1 és 7 között kiválasztható', async ({ page }) => {
+  await finishOnboarding(page);
+  await page.goto('/#/szokas/uj');
+  await page.getByLabel('Név').fill('Úszás');
+  await page.getByRole('radio', { name: 'Heti N-szer' }).click();
+  await page.getByRole('radio', { name: 'Hetente 4×' }).click();
+  await expect(page.getByRole('radio', { name: 'Hetente 4×' })).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('button', { name: 'Felvétel' }).click();
+  await expect(page.getByText('0 / 4 ezen a héten')).toBeVisible();
+});
