@@ -1,3 +1,4 @@
+import { eventKey, eventNames } from '../db/events';
 import { MEAL_TAGS, mealTagLabel } from '../db/meals';
 // Napi táblázat: egy sor = egy nap, egy oszlop = egy változó (SPEC.md → Elemzés, 1. pont).
 // Tiszta függvény: csak a bemeneti adatokból számol, így Web Workerben és tesztben is fut.
@@ -24,7 +25,7 @@ export interface RawData {
 }
 
 export type VarKind = 'binary' | 'numeric';
-export type VarGroup = 'habit' | 'tag' | 'journal' | 'health' | 'computed';
+export type VarGroup = 'habit' | 'tag' | 'event' | 'journal' | 'health' | 'computed';
 
 export interface VariableDef {
   id: string;
@@ -237,6 +238,19 @@ export function buildDailyTable(raw: RawData, from?: string): DailyTable {
     });
     if (series.some((v) => v === 1)) add({ id: `mealTag:${tag}`, label: `Étkezés: ${label.toLowerCase()}`, kind: 'binary', group: 'computed', antecedent: true, outcome: false }, series);
   }
+
+  // Események: 1 az esemény napján, 0 a többi olyan napon, amelyen volt bármilyen adat.
+  const evNames = eventNames(raw.journalEntries.filter((e) => e.kind === 'evening'));
+  const eventKeysByDay = dates.map((d) => new Set((byDateKind.get(`${d}|evening`)?.events ?? []).map((ev) => eventKey(ev.name))));
+  for (const n of evNames) {
+    const series = dates.map((d, i) => (eventKeysByDay[i].has(n.key) ? 1 : active.has(d) ? 0 : null));
+    if (series.some((v) => v === 1)) add({ id: `event:${n.key}`, label: n.name, kind: 'binary', group: 'event', antecedent: true, outcome: false }, series);
+  }
+  if (evNames.length >= 2)
+    add(
+      { id: 'computed:eventAny', label: 'Volt valamilyen esemény', kind: 'binary', group: 'computed', antecedent: true, outcome: false },
+      dates.map((d, i) => (eventKeysByDay[i].size ? 1 : active.has(d) ? 0 : null)),
+    );
 
   // Saját napi pontszám: a kiválasztott skálák 0–100-ra normált átlaga (fordított skála megfordítva).
   const scoreMetrics = raw.journalMetrics.filter((m) => !m.deletedAt && raw.dayScoreMetrics?.includes(m.id));

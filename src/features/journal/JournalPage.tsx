@@ -9,9 +9,10 @@ import { addDays } from '../../lib/day';
 import { formatDayLong, formatNumber } from '../../lib/format';
 import { useSetting } from '../../ui/hooks';
 import { ALL_HEALTH_FIELDS, formatHealthValue, HEALTH_FIELDS, type HealthField } from '../health/fields';
+import { EventsTab } from './EventsTab';
 import { trendSeries } from './trend';
 
-type Tab = 'bejegyzesek' | 'trendek' | 'egeszseg';
+type Tab = 'bejegyzesek' | 'esemenyek' | 'trendek' | 'egeszseg';
 
 function useJournalData() {
   return useLiveQuery(async () => {
@@ -40,10 +41,11 @@ export function JournalPage() {
       <div className="page-header">
         <h1>Napló</h1>
       </div>
-      <div className="segmented" role="tablist" aria-label="Napló nézetei">
+      <div className="segmented journal-tabs" role="tablist" aria-label="Napló nézetei">
         {(
           [
             ['bejegyzesek', 'Bejegyzések'],
+            ['esemenyek', 'Események'],
             ['trendek', 'Trendek'],
             ['egeszseg', 'Egészség'],
           ] as const
@@ -54,6 +56,7 @@ export function JournalPage() {
         ))}
       </div>
       {data && tab === 'bejegyzesek' && <EntryList entries={data.entries} metrics={data.metrics} tags={data.tags} />}
+      {data && tab === 'esemenyek' && <EventsTab entries={data.entries} />}
       {data && tab === 'trendek' && <Trends entries={data.entries} metrics={data.metrics.filter((m) => !m.archivedAt)} />}
       {data && tab === 'egeszseg' && <HealthTable rows={data.health} />}
     </div>
@@ -82,7 +85,7 @@ function EntryList({ entries, metrics, tags }: { entries: JournalEntry[]; metric
     const q = query.trim().toLowerCase();
     return [...byDate.entries()]
       .filter(([, d]) => !tagFilter || d.evening?.tagIds.includes(tagFilter))
-      .filter(([, d]) => !q || `${d.evening?.text ?? ''} ${d.morning?.text ?? ''}`.toLowerCase().includes(q))
+      .filter(([, d]) => !q || `${d.evening?.text ?? ''} ${d.morning?.text ?? ''} ${(d.evening?.events ?? []).map((ev) => ev.name).join(' ')}`.toLowerCase().includes(q))
       .sort((a, b) => b[0].localeCompare(a[0]));
   }, [entries, tagFilter, query]);
 
@@ -132,6 +135,7 @@ function EntryList({ entries, metrics, tags }: { entries: JournalEntry[]; metric
                     {d.evening.tagIds.map((id) => tagById.get(id)?.name).filter(Boolean).join(' · ')}
                   </span>
                 )}
+                {!!d.evening?.events?.length && <span className="entry-tags">Esemény: {d.evening.events.map((ev) => ev.name).join(' · ')}</span>}
                 {d.evening?.text && <span className="entry-text">{d.evening.text.split('\n')[0]}</span>}
               </button>
             </li>

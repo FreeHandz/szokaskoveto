@@ -20,7 +20,7 @@ function StripPlot({ r, a, o }: { r: GroupResult; a: VariableDef; o: VariableDef
   const pad = { top: 12, bottom: 28, left: 36, right: 12 };
   const y = (v: number) => pad.top + (1 - (v - min) / span) * (H - pad.top - pad.bottom);
   const cols = [
-    { label: `${a.avoid ? 'előfordult' : a.group === 'tag' ? 'címkével' : a.id === 'computed:weekend' ? 'hétvége' : 'megvolt'} (${r.n1})`, vals: r.values1, mean: r.mean1, x: 110, cls: 'strip-a' },
+    { label: `${a.avoid ? 'előfordult' : a.group === 'tag' ? 'címkével' : a.group === 'event' ? 'volt' : a.id === 'computed:weekend' ? 'hétvége' : 'megvolt'} (${r.n1})`, vals: r.values1, mean: r.mean1, x: 110, cls: 'strip-a' },
     { label: `nem (${r.n0})`, vals: r.values0, mean: r.mean0, x: 240, cls: 'strip-b' },
   ];
   // Determinisztikus szórás, hogy a pontok ne fedjék egymást.

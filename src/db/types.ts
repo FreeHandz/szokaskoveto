@@ -93,6 +93,16 @@ export interface JournalEntry extends BaseRecord {
   energyChecks?: EnergyCheck[];
   /** Az aznapi étkezések (csak az esti, azaz a napi bejegyzésen). */
   meals?: MealLog[];
+  /** Az aznapi események, pl. koncert, mozi (csak az esti, azaz a napi bejegyzésen). */
+  events?: DayEvent[];
+}
+
+export interface DayEvent {
+  id: string;
+  /** Az esemény neve; az elemzés kis- és nagybetűtől függetlenül csoportosít. */
+  name: string;
+  time: string | null;
+  note?: string;
 }
 
 export type MealKind = 'breakfast' | 'lunch' | 'dinner' | 'snack';

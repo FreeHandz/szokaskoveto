@@ -24,6 +24,7 @@ export function outcomePhrase(o: VariableDef): string {
 function antecedentClause(a: VariableDef): string {
   if (a.id === 'computed:weekend') return 'hétvége volt';
   if (a.group === 'tag') return `a naplóban szerepelt: ${a.label}`;
+  if (a.group === 'event') return `esemény volt: ${a.label}`;
   if (a.avoid) return `előfordult: ${a.label}`;
   return `megvolt: ${a.label}`;
 }

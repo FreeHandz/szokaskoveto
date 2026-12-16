@@ -3,7 +3,7 @@
 import type { HealthField } from '../features/health/fields';
 import { getDb } from './db';
 import { baseFields, nowIso } from './repo';
-import type { HealthDaily, HealthSource, JournalEntry, JournalKind, JournalMetric, Tag, MealKind, MealLog, MealRating } from './types';
+import type { HealthDaily, HealthSource, JournalEntry, JournalKind, JournalMetric, Tag, MealKind, MealLog, MealRating, DayEvent } from './types';
 
 function findEntry(date: string, kind: JournalKind) {
   return getDb().journalEntries.where('[date+kind]').equals([date, kind]).first();
@@ -150,4 +150,24 @@ export function updateMeal(date: string, id: string, patch: Partial<Pick<MealLog
 
 export function removeMeal(date: string, id: string) {
   return upsertJournal(date, 'evening', (cur) => ({ meals: (cur.meals ?? []).filter((m) => m.id !== id) }));
+}
+
+// ---- Események (a napi, azaz esti bejegyzésen tárolva) ----
+const sortEvents = (events: DayEvent[]) => [...events].sort((a, b) => (a.time ?? '99:99').localeCompare(b.time ?? '99:99'));
+
+export async function addEvent(date: string, name: string, time: string | null, note?: string): Promise<string> {
+  const id = crypto.randomUUID();
+  const clean = name.trim().replace(/\s+/g, ' ');
+  await upsertJournal(date, 'evening', (cur) => ({
+    events: sortEvents([...(cur.events ?? []), { id, name: clean, time, ...(note?.trim() ? { note: note.trim() } : {}) }]),
+  }));
+  return id;
+}
+
+export function updateEvent(date: string, id: string, patch: Partial<Pick<DayEvent, 'name' | 'time' | 'note'>>) {
+  return upsertJournal(date, 'evening', (cur) => ({ events: sortEvents((cur.events ?? []).map((e) => (e.id === id ? { ...e, ...patch } : e))) }));
+}
+
+export function removeEvent(date: string, id: string) {
+  return upsertJournal(date, 'evening', (cur) => ({ events: (cur.events ?? []).filter((e) => e.id !== id) }));
 }

@@ -160,3 +160,24 @@ test('étkezés: saját címke felvétele, használata és eltávolítása', asy
   await page.getByRole('button', { name: 'Laktózos címke eltávolítása' }).click();
   await expect(page.getByRole('button', { name: /Laktózos/ })).toHaveCount(0);
 });
+
+test('események: külön fül a Naplóban, kiegészítés a korábbi nevekből', async ({ page }) => {
+  await finishOnboarding(page);
+  await page.getByRole('link', { name: 'Napló' }).click();
+  await page.getByRole('tab', { name: 'Események' }).click();
+  const input = page.getByRole('combobox', { name: 'Mi volt?' });
+  await input.fill('Koncert');
+  await page.getByLabel('Időpont').fill('2000');
+  await page.getByRole('button', { name: 'Hozzáadás' }).click();
+  await expect(page.getByRole('button', { name: 'Koncert törlése' })).toBeVisible();
+  // Előző napra egy másik, aztán a kiegészítés felajánlja a korábbit.
+  await page.getByRole('button', { name: 'Előző nap (←)' }).click();
+  await input.fill('ko');
+  await expect(page.getByRole('option', { name: /Koncert/ })).toBeVisible();
+  await page.getByRole('option', { name: /Koncert/ }).click();
+  await expect(input).toHaveValue('Koncert');
+  await page.getByRole('button', { name: 'Hozzáadás' }).click();
+  await expect(page.getByText('2× · utoljára')).toBeVisible();
+  // Gyakori események gyors választóként, ha üres a mező.
+  await expect(page.getByRole('button', { name: 'Koncert', exact: true })).toBeVisible();
+});
