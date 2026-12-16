@@ -1,6 +1,7 @@
+import { MEAL_TAGS } from '../db/meals';
 // Napi táblázat: egy sor = egy nap, egy oszlop = egy változó (SPEC.md → Elemzés, 1. pont).
 // Tiszta függvény: csak a bemeneti adatokból számol, így Web Workerben és tesztben is fut.
-import type { Habit, HabitEntry, HealthDaily, JournalEntry, JournalMetric, Tag, Todo } from '../db/types';
+import type { Habit, HabitEntry, HealthDaily, JournalEntry, JournalMetric, Tag, Todo, MealLog } from '../db/types';
 import { addDays, parseHHmm, weekdayIndex } from '../lib/day';
 import { autoValues, bedMinutes, median, sleepRecords, type SleepRecord } from '../features/habits/auto';
 import { habitStartDate, isScheduledDay, LATE_FROM } from '../features/habits/logic';
@@ -198,6 +199,41 @@ export function buildDailyTable(raw: RawData, from?: string): DailyTable {
       return c.length ? Math.round((c.reduce((s, x) => s + x.value, 0) / c.length) * 100) / 100 : null;
     }),
   );
+  // Étkezések: időzítés (az első és utolsó nem kimaradt étkezés), értékelés és címkék.
+  const mealDays = dates.map((d) => byDateKind.get(`${d}|evening`)?.meals ?? []);
+  const mealStats = mealDays.map((meals) => mealDayStats(meals, raw.dayBoundary));
+  add(
+    { id: 'computed:firstMeal', label: 'Első étkezés ideje', kind: 'numeric', group: 'computed', antecedent: true, outcome: false, unit: 'óra' },
+    mealStats.map((m) => m?.first ?? null),
+  );
+  add(
+    { id: 'computed:lastMeal', label: 'Utolsó étkezés ideje', kind: 'numeric', group: 'computed', antecedent: true, outcome: false, unit: 'óra' },
+    mealStats.map((m) => m?.last ?? null),
+  );
+  add(
+    { id: 'computed:eatingWindow', label: 'Étkezési ablak', kind: 'numeric', group: 'computed', antecedent: true, outcome: false, unit: 'óra' },
+    mealStats.map((m) => m?.window ?? null),
+  );
+  add(
+    { id: 'computed:lateEating', label: `Késői evés (${LATE_MEAL} után)`, kind: 'binary', group: 'computed', antecedent: true, outcome: false },
+    mealStats.map((m) => (m?.last === undefined || m.last === null ? null : m.late ? 1 : 0)),
+  );
+  add(
+    { id: 'computed:mealQuality', label: 'Étkezések a célokhoz képest', kind: 'numeric', group: 'computed', antecedent: true, outcome: false, unit: 'pont' },
+    mealStats.map((m) => m?.quality ?? null),
+  );
+  add(
+    { id: 'computed:mealSkipped', label: 'Kimaradt főétkezés', kind: 'binary', group: 'computed', antecedent: true, outcome: false },
+    mealDays.map((meals) => (meals.length ? (meals.some((x) => x.kind !== 'snack' && x.rating === 'skipped') ? 1 : 0) : null)),
+  );
+  for (const [tag, label] of MEAL_TAGS) {
+    const series = mealDays.map((meals) => {
+      const eaten = meals.filter((x) => x.rating !== 'skipped');
+      return eaten.length ? (eaten.some((x) => x.tags.includes(tag)) ? 1 : 0) : null;
+    });
+    if (series.some((v) => v === 1)) add({ id: `mealTag:${tag}`, label: `Étkezés: ${label.toLowerCase()}`, kind: 'binary', group: 'computed', antecedent: true, outcome: false }, series);
+  }
+
   // Saját napi pontszám: a kiválasztott skálák 0–100-ra normált átlaga (fordított skála megfordítva).
   const scoreMetrics = raw.journalMetrics.filter((m) => !m.deletedAt && raw.dayScoreMetrics?.includes(m.id));
   if (scoreMetrics.length) {
@@ -270,4 +306,31 @@ export function dayScoreOf(metrics: JournalMetric[], get: (m: JournalMetric) => 
   }
   if (!parts.length || parts.length < metrics.length / 2) return null;
   return Math.round((parts.reduce((s, x) => s + x, 0) / parts.length) * 100);
+}
+
+/** Késői evésnek számít, ha az utolsó étkezés ennél később volt. */
+export const LATE_MEAL = '21:00';
+
+/**
+ * Egy nap étkezéseinek összesítése. Az időpontokat órában adja (7,5 = 7:30); a nap határa előtti
+ * hajnali étkezés (pl. 1:00) az előző naphoz tartozik, ezért 24 órát hozzáadunk (25,0).
+ */
+export function mealDayStats(meals: MealLog[], dayBoundary: string) {
+  if (!meals.length) return null;
+  const boundary = parseHHmm(dayBoundary) ?? 4 * 60;
+  const eaten = meals.filter((m) => m.rating !== 'skipped');
+  const mins = eaten
+    .map((m) => (m.time ? parseHHmm(m.time) : null))
+    .filter((v): v is number => v !== null)
+    .map((v) => (v < boundary ? v + 24 * 60 : v))
+    .sort((a, b) => a - b);
+  const h = (v: number) => Math.round((v / 60) * 100) / 100;
+  const scores: number[] = eaten.map((m) => (m.rating === 'good' ? 2 : m.rating === 'ok' ? 1 : 0));
+  return {
+    first: mins.length ? h(mins[0]) : null,
+    last: mins.length ? h(mins[mins.length - 1]) : null,
+    window: mins.length >= 2 ? h(mins[mins.length - 1] - mins[0]) : null,
+    late: mins.length ? mins[mins.length - 1] > (parseHHmm(LATE_MEAL) ?? 21 * 60) : false,
+    quality: scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 100) / 100 : null,
+  };
 }

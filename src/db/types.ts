@@ -91,6 +91,21 @@ export interface JournalEntry extends BaseRecord {
   wakeTime: string | null;
   /** Napközbeni gyors energiamérések (csak az esti, azaz a napi bejegyzésen). */
   energyChecks?: EnergyCheck[];
+  /** Az aznapi étkezések (csak az esti, azaz a napi bejegyzésen). */
+  meals?: MealLog[];
+}
+
+export type MealKind = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+/** Mennyire illett az étkezés a céljaidhoz; 'skipped': kimaradt. */
+export type MealRating = 'good' | 'ok' | 'poor' | 'skipped';
+
+export interface MealLog {
+  id: string;
+  kind: MealKind;
+  rating: MealRating;
+  /** A koppintás ideje (ÓÓ:PP); pótlásnál üres, kézzel megadható. */
+  time: string | null;
+  tags: string[];
 }
 
 export interface EnergyCheck {

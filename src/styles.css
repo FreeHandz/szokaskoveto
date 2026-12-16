@@ -2713,3 +2713,81 @@ input[type='password'] {
 .habit-tabs {
   flex: 0 1 auto;
 }
+
+/* Étkezések */
+.meal-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.meal-buttons {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+.meal-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  min-height: 52px;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+}
+.meal-btn:active {
+  transform: scale(0.98);
+}
+.meal-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.meal-sub {
+  font-size: 0.75rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.meal-btn.rated {
+  border-color: var(--border-strong);
+}
+.meal-btn.rating-good,
+.chip.rating-good {
+  box-shadow: inset 3px 0 0 var(--green);
+}
+.meal-btn.rating-ok,
+.chip.rating-ok {
+  box-shadow: inset 3px 0 0 var(--yellow);
+}
+.meal-btn.rating-poor,
+.chip.rating-poor {
+  box-shadow: inset 3px 0 0 var(--red);
+}
+.meal-btn.rating-skipped .meal-sub {
+  font-style: italic;
+}
+.meal-ratings {
+  margin-bottom: 0.75rem;
+}
+.meal-snacks .chip {
+  font-size: 0.8rem;
+}
+.segmented.meal-ratings {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.segmented.meal-ratings button {
+  padding-left: 0.2rem;
+  padding-right: 0.2rem;
+}
+.modal .chip-field + .field-col {
+  margin-top: 0.75rem;
+}

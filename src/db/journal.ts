@@ -3,7 +3,7 @@
 import type { HealthField } from '../features/health/fields';
 import { getDb } from './db';
 import { baseFields, nowIso } from './repo';
-import type { HealthDaily, HealthSource, JournalEntry, JournalKind, JournalMetric, Tag } from './types';
+import type { HealthDaily, HealthSource, JournalEntry, JournalKind, JournalMetric, Tag, MealKind, MealLog, MealRating } from './types';
 
 function findEntry(date: string, kind: JournalKind) {
   return getDb().journalEntries.where('[date+kind]').equals([date, kind]).first();
@@ -118,4 +118,36 @@ export function addEnergyCheck(date: string, value: number, time: string) {
 
 export function removeEnergyCheck(date: string, time: string) {
   return upsertJournal(date, 'evening', (cur) => ({ energyChecks: (cur.energyChecks ?? []).filter((c) => c.time !== time) }));
+}
+
+// ---- Étkezések (a napi, azaz esti bejegyzésen tárolva) ----
+export { MEAL_LABELS, MEAL_RATING_LABELS, MEAL_TAGS } from './meals';
+
+const sortMeals = (meals: MealLog[]) =>
+  [...meals].sort((a, b) => (a.time ?? '99:99').localeCompare(b.time ?? '99:99') || a.kind.localeCompare(b.kind));
+
+/**
+ * Étkezés értékelése. A főétkezésből naponta egy van (újraértékelésnél az időpont marad);
+ * nasiból több is lehet: id nélkül új jön létre. Visszaadja az étkezés azonosítóját.
+ */
+export async function rateMeal(date: string, kind: MealKind, rating: MealRating, time: string | null, id?: string): Promise<string> {
+  let resultId = id ?? crypto.randomUUID();
+  await upsertJournal(date, 'evening', (cur) => {
+    const meals = [...(cur.meals ?? [])];
+    const idx = id ? meals.findIndex((m) => m.id === id) : kind === 'snack' ? -1 : meals.findIndex((m) => m.kind === kind);
+    if (idx >= 0) {
+      resultId = meals[idx].id;
+      meals[idx] = { ...meals[idx], rating, time: meals[idx].time ?? (rating === 'skipped' ? null : time) };
+    } else meals.push({ id: resultId, kind, rating, time: rating === 'skipped' ? null : time, tags: [] });
+    return { meals: sortMeals(meals) };
+  });
+  return resultId;
+}
+
+export function updateMeal(date: string, id: string, patch: Partial<Pick<MealLog, 'time' | 'tags'>>) {
+  return upsertJournal(date, 'evening', (cur) => ({ meals: sortMeals((cur.meals ?? []).map((m) => (m.id === id ? { ...m, ...patch } : m))) }));
+}
+
+export function removeMeal(date: string, id: string) {
+  return upsertJournal(date, 'evening', (cur) => ({ meals: (cur.meals ?? []).filter((m) => m.id !== id) }));
 }

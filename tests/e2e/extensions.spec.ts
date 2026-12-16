@@ -124,3 +124,22 @@ test('a kerülendő szokások külön fülön vannak, a Ma képernyő a jókkal 
   await expect(page.getByText('Cigi', { exact: true })).toBeVisible();
   await expect(page.getByText('Futás', { exact: true })).toHaveCount(0);
 });
+
+test('étkezés: értékelés egy koppintással, automatikus időpont, címke; nasiból több', async ({ page }) => {
+  await finishOnboarding(page);
+  await page.getByRole('button', { name: 'Ebéd: nincs megadva' }).click();
+  await page.getByRole('radio', { name: 'Jó' }).click();
+  await page.getByRole('button', { name: 'Fehérjedús' }).click();
+  await expect(page.getByRole('button', { name: 'Fehérjedús' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Kész' }).click();
+  await expect(page.getByRole('button', { name: /^Ebéd: jó · \d\d:\d\d$/ })).toBeVisible();
+  for (const r of ['Gyenge', 'Közepes']) {
+    await page.getByRole('button', { name: /^Nasi:/ }).click();
+    await page.getByRole('radio', { name: r }).click();
+    await page.getByRole('button', { name: 'Kész' }).click();
+  }
+  await expect(page.getByRole('button', { name: 'Nasi: 2 alkalom; új hozzáadása' })).toBeVisible();
+  await page.getByRole('button', { name: 'Reggeli: nincs megadva' }).click();
+  await page.getByRole('radio', { name: 'Kimaradt' }).click();
+  await expect(page.getByRole('button', { name: 'Reggeli: kimaradt' })).toBeVisible();
+});
