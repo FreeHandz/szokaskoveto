@@ -2,6 +2,9 @@ import { useId, useMemo, useState } from 'react';
 import { useDate } from '../../app/DateContext';
 import { eventKey, eventNames, suggestEvents } from '../../db/events';
 import { addEvent, removeEvent } from '../../db/journal';
+import { setSetting } from '../../db/repo';
+import { DEFAULT_SYMPTOMS, SYMPTOMS_SETTING } from '../../db/symptoms';
+import { useSetting } from '../../ui/hooks';
 import type { DayEvent, JournalEntry } from '../../db/types';
 import { formatHHmm, maskClock, parseClockInput } from '../../lib/day';
 import { formatDayLong } from '../../lib/format';
@@ -20,6 +23,13 @@ export function EventsTab({ entries }: { entries: JournalEntry[] }) {
   const [limit, setLimit] = useState(30);
 
   const names = useMemo(() => eventNames(entries), [entries]);
+  const symptoms = useSetting<string[]>(SYMPTOMS_SETTING, DEFAULT_SYMPTOMS);
+  const isSymptom = (key: string) => symptoms.some((s) => eventKey(s) === key);
+  const toggleSymptom = async (n: { key: string; name: string }) => {
+    const on = isSymptom(n.key);
+    await setSetting(SYMPTOMS_SETTING, on ? symptoms.filter((s) => eventKey(s) !== n.key) : [...symptoms, n.name]);
+    toast.show(on ? `„${n.name}” már nem tünet` : `„${n.name}” tünet lett: a Ma oldalon gyorsgombja van, és az elemzés azt is keresi, mi előzi meg.`);
+  };
   const typed = eventKey(name);
   const suggestions = typed ? suggestEvents(names, name).filter((n) => n.key !== typed) : [];
   const showList = focused && suggestions.length > 0;
@@ -168,10 +178,19 @@ export function EventsTab({ entries }: { entries: JournalEntry[] }) {
                 <span className="muted small">
                   {n.count}× · utoljára {formatDayLong(n.lastDate)}
                 </span>
+                <button
+                  type="button"
+                  className={`chip chip-small ${isSymptom(n.key) ? 'on' : ''}`}
+                  aria-pressed={isSymptom(n.key)}
+                  aria-label={`${n.name}: tünet`}
+                  onClick={() => void toggleSymptom(n)}
+                >
+                  tünet
+                </button>
               </li>
             ))}
           </ul>
-          <p className="muted small">Az Elemzésben minden esemény napi 0/1 változó: megnézi, mi változik aznap és másnap (pl. alvás, energia).</p>
+          <p className="muted small">Az Elemzésben minden esemény napi 0/1 változó: megnézi, mi változik aznap és másnap (pl. alvás, energia). A „tünet” jelölésűeknél azt is, mi előzi meg őket (pl. alkohol, késői evés).</p>
         </section>
       )}
 
@@ -187,6 +206,7 @@ export function EventsTab({ entries }: { entries: JournalEntry[] }) {
                 <span className="event-name">
                   {ev.name}
                   {ev.time && <span className="muted small"> · {ev.time}</span>}
+                  {ev.intensity && <span className="muted small"> · erősség {ev.intensity}</span>}
                   {ev.note && <span className="muted small"> · {ev.note}</span>}
                 </span>
               </li>
@@ -211,6 +231,7 @@ function EventRow({ ev, onRemove }: { ev: DayEvent; onRemove: () => void }) {
       <span className="event-name">
         {ev.name}
         {ev.time && <span className="muted small"> · {ev.time}</span>}
+                  {ev.intensity && <span className="muted small"> · erősség {ev.intensity}</span>}
         {ev.note && <span className="muted small"> · {ev.note}</span>}
       </span>
       <button type="button" className="icon-btn" aria-label={`${ev.name} törlése`} onClick={onRemove}>

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useDate } from '../app/DateContext';
 import { getDb } from '../db/db';
 import { DEFAULT_DAY_BOUNDARY } from '../lib/day';
+import { DEFAULT_SYMPTOMS, SYMPTOMS_SETTING } from '../db/symptoms';
 import { useSetting } from '../ui/hooks';
 import { analyze, DEFAULT_THRESHOLDS, type AnalysisOutput, type Thresholds } from './analyze';
 import { buildDailyTable, type DailyTable, type RawData } from './buildDailyTable';
@@ -55,6 +56,7 @@ function useRawData(): { raw: RawData; signature: string } | undefined {
   const dayBoundary = useSetting('dayBoundary', DEFAULT_DAY_BOUNDARY);
   const dayOffs = useSetting<Record<string, string>>('dayOffs', {});
   const dayScoreMetrics = useSetting<string[]>('dayScoreMetrics', []);
+  const symptoms = useSetting<string[]>(SYMPTOMS_SETTING, DEFAULT_SYMPTOMS);
   return useLiveQuery(async () => {
     const db = getDb();
     const [habits, habitEntries, journalEntries, journalMetrics, tags, healthDaily, todos] = await Promise.all([
@@ -69,9 +71,9 @@ function useRawData(): { raw: RawData; signature: string } | undefined {
     const all = [habits, habitEntries, journalEntries, journalMetrics, tags, healthDaily, todos];
     let latest = '';
     for (const t of all) for (const r of t) if (r.updatedAt > latest) latest = r.updatedAt;
-    const signature = `${all.map((t) => t.length).join(',')}|${latest}|${today}|${dayBoundary}|${JSON.stringify(dayOffs)}|${dayScoreMetrics.join(',')}`;
-    return { raw: { habits, habitEntries, journalEntries, journalMetrics, tags, healthDaily, todos, dayBoundary, today, dayOffs, dayScoreMetrics }, signature };
-  }, [today, dayBoundary, JSON.stringify(dayOffs), dayScoreMetrics.join(",")]);
+    const signature = `${all.map((t) => t.length).join(',')}|${latest}|${today}|${dayBoundary}|${JSON.stringify(dayOffs)}|${dayScoreMetrics.join(',')}|${symptoms.join(',')}`;
+    return { raw: { habits, habitEntries, journalEntries, journalMetrics, tags, healthDaily, todos, dayBoundary, today, dayOffs, dayScoreMetrics, symptoms }, signature };
+  }, [today, dayBoundary, JSON.stringify(dayOffs), dayScoreMetrics.join(","), symptoms.join(",")]);
 }
 
 export function useAnalysis(periodDays: number | null): { state: AnalysisState | null; loading: boolean; error: string | null } {

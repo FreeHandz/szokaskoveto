@@ -56,7 +56,19 @@ export function verdict(o: VariableDef, diff: number): 'jobb' | 'rosszabb' | nul
   return diff > 0 === higherIsBetter ? 'jobb' : 'rosszabb';
 }
 
+const pct = (x: number) => `${Math.round(x * 100)}%`;
+
+/** 0/1 eredmény (pl. tünet): hány százalékában fordult elő a két csoportban. */
+function binaryGroupSentence(r: GroupResult, a: VariableDef, o: VariableDef): string {
+  const when = r.lag === 0 ? '' : r.lag === 1 ? 'másnap ' : 'két nappal később ';
+  return (
+    `Azokon a napokon, amikor ${antecedentClause(a)}, ${when}„${o.label}” a napok ${pct(r.mean1)}-ában fordult elő, a többi napon ${pct(r.mean0)}-ában` +
+    ` (${r.n1} vs. ${r.n0} nap).`
+  );
+}
+
 export function groupSentence(r: GroupResult, a: VariableDef, o: VariableDef): string {
+  if (o.kind === 'binary') return binaryGroupSentence(r, a, o);
   const dir = r.diff > 0 ? 'magasabb' : 'alacsonyabb';
   const v = verdict(o, r.diff);
   const digits = o.unit === 'lépés' ? 0 : 1;
@@ -72,6 +84,7 @@ export function corrSentence(r: CorrResult, a: VariableDef, o: VariableDef): str
   const dir = r.r > 0 ? 'magasabb' : 'alacsonyabb';
   const when = r.lag === 0 ? 'aznap' : r.lag === 1 ? 'másnap' : 'két nap múlva';
   const v = verdict(o, r.r);
+  if (o.kind === 'binary') return `Minél nagyobb ${article(al)} ${al}${a.unit ? ` (${a.unit})` : ''}, annál ${r.r > 0 ? 'gyakoribb' : 'ritkább'} „${o.label}” ${when} (r = ${nf(r.r, 2)}; ${r.n} nap).`;
   return `Minél nagyobb ${article(al)} ${al}${a.unit ? ` (${a.unit})` : ''}, annál ${dir} ${outcomePhrase(o)} ${when} (r = ${nf(r.r, 2)}; ${r.n} nap)${v && o.invert ? ` – ez ${v} állapot.` : '.'}`;
 }
 

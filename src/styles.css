@@ -2902,3 +2902,60 @@ input[type='password'] {
     font-size: 0.78rem;
   }
 }
+
+/* Napközbeni rögzítés: tünetek és érzések */
+.quick-log {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.quick-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+.quick-label {
+  flex: 0 0 3.2rem;
+  font-size: 0.85rem;
+  font-weight: 550;
+  color: var(--muted);
+}
+.quick-row .chips {
+  flex: 1;
+}
+.chip-count {
+  display: inline-block;
+  min-width: 1.2em;
+  margin-left: 0.35em;
+  padding: 0 0.3em;
+  border-radius: 0.6em;
+  background: var(--red);
+  color: #fff;
+  font-size: 0.75em;
+  font-weight: 700;
+  text-align: center;
+}
+.feeling-chip.positive {
+  box-shadow: inset 3px 0 0 var(--green);
+}
+.feeling-chip.negative {
+  box-shadow: inset 3px 0 0 var(--red);
+}
+.segmented.intensity-pick {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-bottom: 0.75rem;
+}
+.quick-intensity-label {
+  margin: 0.75rem 0 0.35rem;
+}
+.chip.chip-small {
+  min-height: 0;
+  padding: 0.1rem 0.55rem;
+  font-size: 0.75rem;
+}
+.quick-links {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}

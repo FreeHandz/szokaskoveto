@@ -95,6 +95,18 @@ export interface JournalEntry extends BaseRecord {
   meals?: MealLog[];
   /** Az aznapi események, pl. koncert, mozi (csak az esti, azaz a napi bejegyzésen). */
   events?: DayEvent[];
+  /** Napközbeni érzések (csak az esti, azaz a napi bejegyzésen). */
+  feelings?: FeelingLog[];
+}
+
+export interface FeelingLog {
+  id: string;
+  /** Az érzés neve (lásd FEELINGS); saját is lehet. */
+  name: string;
+  /** Erősség 1–5. */
+  intensity: number;
+  time: string | null;
+  note?: string;
 }
 
 export interface DayEvent {
@@ -103,6 +115,8 @@ export interface DayEvent {
   name: string;
   time: string | null;
   note?: string;
+  /** Tünetnél az erősség 1–5 (nem kötelező). */
+  intensity?: number;
 }
 
 export type MealKind = 'breakfast' | 'lunch' | 'dinner' | 'snack';

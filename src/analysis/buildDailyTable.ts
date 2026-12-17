@@ -1,4 +1,5 @@
 import { eventKey, eventNames } from '../db/events';
+import { feelingDayStats, symptomKeys } from '../db/symptoms';
 import { MEAL_TAGS, mealTagLabel } from '../db/meals';
 // Napi táblázat: egy sor = egy nap, egy oszlop = egy változó (SPEC.md → Elemzés, 1. pont).
 // Tiszta függvény: csak a bemeneti adatokból számol, így Web Workerben és tesztben is fut.
@@ -22,6 +23,8 @@ export interface RawData {
   dayOffs?: Record<string, string>;
   /** A saját napi pontszámot alkotó naplóskálák. */
   dayScoreMetrics?: string[];
+  /** Tünetként kezelt eseménynevek (eredményként is vizsgáljuk őket). Hiányzik: alapértelmezett lista. */
+  symptoms?: string[];
 }
 
 export type VarKind = 'binary' | 'numeric';
@@ -47,6 +50,8 @@ export interface VariableDef {
   habitId?: string;
   /** Reggeli bejegyzés (az előző éjszakáról szól). */
   morning?: boolean;
+  /** Tünetként jelölt esemény. */
+  symptom?: boolean;
 }
 
 export interface DailyTable {
@@ -242,10 +247,24 @@ export function buildDailyTable(raw: RawData, from?: string): DailyTable {
   // Események: 1 az esemény napján, 0 a többi olyan napon, amelyen volt bármilyen adat.
   const evNames = eventNames(raw.journalEntries.filter((e) => e.kind === 'evening'));
   const eventKeysByDay = dates.map((d) => new Set((byDateKind.get(`${d}|evening`)?.events ?? []).map((ev) => eventKey(ev.name))));
+  const symptoms = symptomKeys(raw.symptoms);
   for (const n of evNames) {
     const series = dates.map((d, i) => (eventKeysByDay[i].has(n.key) ? 1 : active.has(d) ? 0 : null));
-    if (series.some((v) => v === 1)) add({ id: `event:${n.key}`, label: n.name, kind: 'binary', group: 'event', antecedent: true, outcome: false }, series);
+    // A tünet eredmény is: mi előzi meg (pl. alkohol → másnap reflux); a több tünet rosszabb.
+    const symptom = symptoms.has(n.key);
+    if (series.some((v) => v === 1))
+      add({ id: `event:${n.key}`, label: n.name, kind: 'binary', group: 'event', antecedent: true, outcome: symptom, ...(symptom ? { invert: true, symptom: true } : {}) }, series);
   }
+  // Napközbeni érzések: mérleg (−5 … +5) és a negatív érzések száma, csak érzést rögzítő napokon.
+  const feelingStats = dates.map((d) => feelingDayStats(byDateKind.get(`${d}|evening`)?.feelings));
+  add(
+    { id: 'computed:feelingBalance', label: 'Napközbeni érzések mérlege', kind: 'numeric', group: 'journal', antecedent: false, outcome: true, unit: 'pont', source: 'feelings' },
+    feelingStats.map((s) => s?.balance ?? null),
+  );
+  add(
+    { id: 'computed:negFeelings', label: 'Negatív érzések száma', kind: 'numeric', group: 'journal', antecedent: false, outcome: true, invert: true, unit: 'db', source: 'feelings' },
+    feelingStats.map((s) => (s ? s.negative : null)),
+  );
   if (evNames.length >= 2)
     add(
       { id: 'computed:eventAny', label: 'Volt valamilyen esemény', kind: 'binary', group: 'computed', antecedent: true, outcome: false },
